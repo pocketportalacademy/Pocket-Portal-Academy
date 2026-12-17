@@ -15,12 +15,10 @@ import { YouTubeSection } from './components/YouTubeSection';
 import { GallerySection } from './components/GallerySection';
 import { SocialAndFaqSection } from './components/SocialAndFaqSection';
 import { ContactSection } from './components/ContactSection';
-import { ContactPage } from './components/ContactPage';
 import { Footer } from './components/Footer';
 import { FloatingActions } from './components/FloatingActions';
 import { BrochureModal, LegalModal, NoticeBanner } from './components/Modals';
-
-type PageView = 'home' | 'contact';
+import { AdminInquiriesModal } from './components/AdminInquiriesModal';
 
 export default function App() {
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -30,23 +28,12 @@ export default function App() {
     return false;
   });
 
-  const [currentPage, setCurrentPage] = useState<PageView>(() => {
-    if (typeof window !== 'undefined') {
-      const hash = window.location.hash.toLowerCase();
-      const path = window.location.pathname.toLowerCase();
-      if (hash === '#contact-us' || path === '/contact' || path === '/contact-us') {
-        return 'contact';
-      }
-    }
-    return 'home';
-  });
-
-  const [activeSection, setActiveSection] = useState<string>(
-    currentPage === 'contact' ? 'contact' : 'home'
-  );
-  const [prefillMessage, setPrefillMessage] = useState<string>('');
+  const [activeSection, setActiveSection] = useState<string>('home');
+  const [selectedProgram, setSelectedProgram] = useState<string>(siteConfig.programs[0].title);
+  const [selectedRole, setSelectedRole] = useState<'Student' | 'Working Professional'>('Student');
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
   const [brochureModalOpen, setBrochureModalOpen] = useState(false);
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
 
   // Sync theme toggle to <html> class and localStorage
@@ -59,26 +46,8 @@ export default function App() {
     }
   }, [isDark]);
 
-  // Listen to browser hash navigation for #contact-us
+  // Active menu highlighting via scroll spy
   useEffect(() => {
-    const onHashChange = () => {
-      if (window.location.hash.toLowerCase() === '#contact-us') {
-        setCurrentPage('contact');
-        setActiveSection('contact');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-
-  // Active menu highlighting via scroll spy on Home page
-  useEffect(() => {
-    if (currentPage === 'contact') {
-      setActiveSection('contact');
-      return;
-    }
-
     const sectionIds = siteConfig.navigation.map((item) => item.id);
     const elements = sectionIds
       .map((id) => document.getElementById(id))
@@ -106,63 +75,26 @@ export default function App() {
 
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [currentPage]);
+  }, []);
 
-  const openContactPage = (starterMessage?: string) => {
-    if (starterMessage) {
-      setPrefillMessage(starterMessage);
-    }
-    setCurrentPage('contact');
-    setActiveSection('contact');
-    if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', '#contact-us');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  const navigateToSection = (id: string) => {
-    if (id === 'contact') {
-      openContactPage();
-      return;
-    }
-
-    if (currentPage !== 'home') {
-      setCurrentPage('home');
-      setActiveSection(id);
-      if (typeof window !== 'undefined') {
-        window.history.replaceState(null, '', `#${id}`);
-      }
-      window.setTimeout(() => {
-        if (id === 'home') {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        } else {
-          const el = document.getElementById(id);
-          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 60);
-      return;
-    }
-
-    if (id === 'home') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-      const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const scrollToElement = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
   const handleEnrollClick = (programTitle?: string) => {
-    openContactPage(
-      programTitle
-        ? `I would like to inquire about enrolling in: ${programTitle}.`
-        : 'I would like to enroll in a Pocket Portal Academy program.'
-    );
+    if (programTitle) {
+      setSelectedProgram(programTitle);
+    }
+    scrollToElement('contact');
   };
 
   const handleBookCorporate = () => {
-    openContactPage(
-      'We are interested in booking a Corporate / MSME Workshop or FDP/MDP for our organisation.'
-    );
+    setSelectedProgram('Corporate and MSME Workshops');
+    setSelectedRole('Working Professional');
+    scrollToElement('contact');
   };
 
   const handleDownloadBrochure = () => {
@@ -195,62 +127,49 @@ export default function App() {
         activeSection={activeSection}
         isDark={isDark}
         onToggleTheme={() => setIsDark((prev) => !prev)}
-        onNavigate={navigateToSection}
         onEnrollClick={handleEnrollClick}
       />
 
       <main id="main-content">
-        {currentPage === 'contact' ? (
-          <ContactPage
-            prefillMessage={prefillMessage}
-            onBackHome={() => navigateToSection('home')}
-            onOpenPrivacy={() => setLegalModal('privacy')}
-            onDownloadBrochure={handleDownloadBrochure}
-            onPlaceholderNotice={setNoticeMessage}
-          />
-        ) : (
-          <>
-            <HeroSection
-              onExplorePrograms={() => navigateToSection('programs')}
-              onDownloadBrochure={handleDownloadBrochure}
-            />
+        <HeroSection
+          onExplorePrograms={() => scrollToElement('programs')}
+          onDownloadBrochure={handleDownloadBrochure}
+        />
 
-            <AboutAndAudienceSection
-              onExplorePrograms={() => navigateToSection('programs')}
-              onBookCorporate={handleBookCorporate}
-            />
+        <AboutAndAudienceSection
+          onExplorePrograms={() => scrollToElement('programs')}
+          onBookCorporate={handleBookCorporate}
+        />
 
-            <ProgramsSection
-              onEnrollProgram={handleEnrollClick}
-              onBookCorporate={handleBookCorporate}
-              onDownloadBrochure={handleDownloadBrochure}
-            />
+        <ProgramsSection
+          onEnrollProgram={handleEnrollClick}
+          onBookCorporate={handleBookCorporate}
+          onDownloadBrochure={handleDownloadBrochure}
+        />
 
-            <AgenticAndPathSection />
+        <AgenticAndPathSection />
 
-            <FounderSection />
+        <FounderSection />
 
-            <YouTubeSection />
+        <YouTubeSection />
 
-            <GallerySection />
+        <GallerySection />
 
-            <SocialAndFaqSection onPlaceholderNotice={setNoticeMessage} />
+        <SocialAndFaqSection onPlaceholderNotice={setNoticeMessage} />
 
-            <ContactSection
-              prefillMessage={prefillMessage}
-              onOpenContactPage={() => openContactPage()}
-              onOpenPrivacy={() => setLegalModal('privacy')}
-              onDownloadBrochure={handleDownloadBrochure}
-              onPlaceholderNotice={setNoticeMessage}
-            />
-          </>
-        )}
+        <ContactSection
+          selectedProgram={selectedProgram}
+          selectedRole={selectedRole}
+          onOpenPrivacy={() => setLegalModal('privacy')}
+          onDownloadBrochure={handleDownloadBrochure}
+          onPlaceholderNotice={setNoticeMessage}
+        />
       </main>
 
       <Footer
-        onNavigate={navigateToSection}
         onSelectProgram={(programTitle) => handleEnrollClick(programTitle)}
         onOpenLegal={(type) => setLegalModal(type)}
+        onOpenAdmin={() => setAdminModalOpen(true)}
         onPlaceholderNotice={setNoticeMessage}
       />
 
@@ -261,9 +180,12 @@ export default function App() {
       <BrochureModal
         open={brochureModalOpen}
         onClose={() => setBrochureModalOpen(false)}
-        onRequestViaContact={() =>
-          openContactPage('Please share the official Pocket Portal Academy brochure PDF.')
-        }
+        onRequestViaContact={() => scrollToElement('contact')}
+      />
+
+      <AdminInquiriesModal
+        open={adminModalOpen}
+        onClose={() => setAdminModalOpen(false)}
       />
 
       <NoticeBanner

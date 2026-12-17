@@ -2,20 +2,21 @@ import { ArrowUp, Facebook, Instagram, Linkedin, Youtube } from 'lucide-react';
 import { isPlaceholder, siteConfig } from '../config/siteConfig';
 
 interface FooterProps {
-  onNavigate: (sectionId: string) => void;
   onSelectProgram: (programTitle: string) => void;
   onOpenLegal: (type: 'privacy' | 'terms') => void;
+  onOpenAdmin: () => void;
   onPlaceholderNotice: (message: string) => void;
 }
 
 export function Footer({
-  onNavigate,
   onSelectProgram,
   onOpenLegal,
+  onOpenAdmin,
   onPlaceholderNotice,
 }: FooterProps) {
   const scrollToSection = (id: string) => {
-    onNavigate(id);
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const scrollToTop = () => {
@@ -157,6 +158,13 @@ export function Footer({
               className="hover:text-white transition-colors cursor-pointer"
             >
               Terms
+            </button>
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="hover:text-white transition-colors cursor-pointer"
+            >
+              Admin
             </button>
           </div>
 
