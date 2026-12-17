@@ -6,10 +6,17 @@ interface HeaderProps {
   activeSection: string;
   isDark: boolean;
   onToggleTheme: () => void;
+  onNavigate: (sectionId: string) => void;
   onEnrollClick: (programTitle?: string) => void;
 }
 
-export function Header({ activeSection, isDark, onToggleTheme, onEnrollClick }: HeaderProps) {
+export function Header({
+  activeSection,
+  isDark,
+  onToggleTheme,
+  onNavigate,
+  onEnrollClick,
+}: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -22,10 +29,7 @@ export function Header({ activeSection, isDark, onToggleTheme, onEnrollClick }: 
 
   const handleNavClick = (id: string) => {
     setMobileOpen(false);
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    onNavigate(id);
   };
 
   return (

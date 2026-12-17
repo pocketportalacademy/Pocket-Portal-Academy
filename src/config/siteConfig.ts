@@ -139,7 +139,12 @@ export const siteConfig = {
     whatsappPrefillText: 'Hello Pocket Portal Academy, I would like to learn more about your AI and Agentic AI programs.',
     phoneDisplay: '[ADD HERE: Contact Phone Number]',
     location: '[ADD HERE: City, State, India]',
-    formspreeEndpoint: '[ADD HERE: https://formspree.io/f/your-form-id]',
+    // Paste your deployed Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec)
+    // Columns sent: Timestamp, Name, Email, Organization, Message
+    googleSheetsWebAppUrl: '[ADD HERE: https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec]',
+    // Use 'json' (default, for JSON.parse(e.postData.contents)) or 'form' (for e.parameter)
+    googleSheetsPayloadFormat: 'json' as 'json' | 'form',
+    successResponseMessage: 'Thank you for your query, we will revert back immediately.',
   },
 
   navigation: [
@@ -802,7 +807,7 @@ export const siteConfig = {
       sections: [
         {
           heading: 'Information You Provide',
-          body: 'When you submit an inquiry through the Pocket Portal Academy contact form, we collect the details you voluntarily enter—such as your name, email address, phone number, role (Student or Working Professional), program of interest, and message—solely to respond to your request.',
+          body: 'When you submit an inquiry through the Pocket Portal Academy Contact Us form, we collect the details you voluntarily enter—such as your name, email address, organisation, and message—solely to respond to your request.',
         },
         {
           heading: 'How We Use Your Information',
@@ -810,7 +815,7 @@ export const siteConfig = {
         },
         {
           heading: 'Form Processing & External Links',
-          body: 'Contact form submissions are processed via Formspree. External links such as workshop registration, YouTube, LinkedIn, Instagram, Facebook, and WhatsApp are governed by those platforms’ respective privacy policies.',
+          body: 'Contact Us submissions are recorded in our Google Sheets inquiry log via our configured Google Sheets Web App endpoint. External links such as workshop registration, YouTube, LinkedIn, Instagram, Facebook, and WhatsApp are governed by those platforms’ respective privacy policies.',
         },
         {
           heading: 'Contact for Data Requests',

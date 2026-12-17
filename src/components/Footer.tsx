@@ -2,15 +2,20 @@ import { ArrowUp, Facebook, Instagram, Linkedin, Youtube } from 'lucide-react';
 import { isPlaceholder, siteConfig } from '../config/siteConfig';
 
 interface FooterProps {
+  onNavigate: (sectionId: string) => void;
   onSelectProgram: (programTitle: string) => void;
   onOpenLegal: (type: 'privacy' | 'terms') => void;
   onPlaceholderNotice: (message: string) => void;
 }
 
-export function Footer({ onSelectProgram, onOpenLegal, onPlaceholderNotice }: FooterProps) {
+export function Footer({
+  onNavigate,
+  onSelectProgram,
+  onOpenLegal,
+  onPlaceholderNotice,
+}: FooterProps) {
   const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    onNavigate(id);
   };
 
   const scrollToTop = () => {
