@@ -12,8 +12,10 @@ import {
   Timestamp,
   updateDoc,
 } from 'firebase/firestore';
-import { AlertCircle, LogIn, LogOut, RefreshCw, Trash2, X } from 'lucide-react';
+import { AlertCircle, ExternalLink, LogIn, LogOut, RefreshCw, Trash2, X } from 'lucide-react';
+import { FirebaseError } from 'firebase/app';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
+import firebaseConfig from '../../firebase-applet-config.json';
 
 interface InquiryRecord {
   id: string;
@@ -39,6 +41,7 @@ export function AdminInquiriesModal({ open, onClose }: AdminInquiriesModalProps)
   const [authReady, setAuthReady] = useState(false);
   const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
   const [loading, setLoading] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -115,13 +118,45 @@ export function AdminInquiriesModal({ open, onClose }: AdminInquiriesModalProps)
   if (!open) return null;
 
   const handleSignIn = async () => {
+    if (signingIn) return;
     setErrorMsg(null);
+    setSigningIn(true);
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
-      setErrorMsg(
-        error instanceof Error ? error.message : 'Unable to complete Google sign-in.'
-      );
+      if (error instanceof FirebaseError) {
+        switch (error.code) {
+          case 'auth/popup-blocked':
+            setErrorMsg(
+              'Your browser blocked the Google sign-in popup. Allow popups for this site or open this page in a new tab and try again.'
+            );
+            break;
+          case 'auth/popup-closed-by-user':
+          case 'auth/cancelled-popup-request':
+            setErrorMsg(
+              'The Google sign-in window was closed before finishing. Please try again.'
+            );
+            break;
+          case 'auth/unauthorized-domain':
+            setErrorMsg(
+              `This domain (${window.location.hostname}) is not yet authorized in Firebase Authentication. Add it under Firebase Console → Authentication → Settings → Authorized domains.`
+            );
+            break;
+          case 'auth/operation-not-allowed':
+            setErrorMsg(
+              'Google Sign-In is disabled in Firebase Console. Enable Google under Authentication → Sign-in method.'
+            );
+            break;
+          default:
+            setErrorMsg(`Google sign-in failed (${error.code}): ${error.message}`);
+        }
+      } else {
+        setErrorMsg(
+          error instanceof Error ? error.message : 'Unable to complete Google sign-in.'
+        );
+      }
+    } finally {
+      setSigningIn(false);
     }
   };
 
@@ -228,18 +263,53 @@ export function AdminInquiriesModal({ open, onClose }: AdminInquiriesModalProps)
 
         <div className="flex-1 overflow-y-auto p-6">
           {!user ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
+            <div className="flex flex-col items-center justify-center py-10 text-center">
               <p className="max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                Contact Us submissions are stored privately in Firestore. Sign in with the authorized administrator Google account to view and manage inquiries.
+                Contact Us submissions are stored privately in Firestore. Sign in with the authorized administrator Google account (<span className="font-medium text-slate-800 dark:text-slate-100">sammohanty141@gmail.com</span>) to view and manage inquiries.
               </p>
               <button
                 type="button"
+                disabled={signingIn}
                 onClick={() => void handleSignIn()}
-                className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0B172A] dark:bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-95 cursor-pointer"
+                className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#0B172A] dark:bg-[#2563EB] disabled:opacity-60 px-5 py-2.5 text-sm font-semibold text-white hover:opacity-95 cursor-pointer"
               >
                 <LogIn className="h-4 w-4" aria-hidden="true" />
-                <span>Sign in with Google</span>
+                <span>{signingIn ? 'Opening Google Sign-In...' : 'Sign in with Google'}</span>
               </button>
+
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="mt-5 max-w-lg text-left flex items-start gap-2.5 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-900 dark:text-red-200"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+                  <div className="space-y-2">
+                    <p>{errorMsg}</p>
+                    <a
+                      href={typeof window !== 'undefined' ? window.location.href : '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] underline underline-offset-2"
+                    >
+                      <span>Open app in a new tab</span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-6 border-t border-slate-200 dark:border-slate-800 pt-5 text-xs text-slate-500 dark:text-slate-400">
+                Or open inquiries directly in{' '}
+                <a
+                  href={`https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/data/~2Finquiries`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline"
+                >
+                  <span>Firebase Console</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              </div>
             </div>
           ) : (
             <>

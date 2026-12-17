@@ -182,7 +182,26 @@ export function ContactSection({
     };
 
     try {
-      await addDoc(collection(db, collectionPath), sanitizedPayload);
+      const docRef = await addDoc(collection(db, collectionPath), sanitizedPayload);
+
+      // Dispatch email notification to sammohanty141@gmail.com via server-side route
+      try {
+        await fetch('/api/notify-inquiry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: sanitizedPayload.name,
+            email: sanitizedPayload.email,
+            phone: sanitizedPayload.phone,
+            organisation: sanitizedPayload.organisation,
+            role: sanitizedPayload.role,
+            program: sanitizedPayload.program,
+            inquiryId: docRef.id,
+          }),
+        });
+      } catch (notifyError) {
+        console.error('Email notification dispatch failed:', notifyError);
+      }
 
       setStatus({
         state: 'success',
