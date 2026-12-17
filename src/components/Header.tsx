@@ -1,0 +1,168 @@
+import { useEffect, useState } from 'react';
+import { Menu, Moon, Sun, X, ArrowUpRight } from 'lucide-react';
+import { siteConfig } from '../config/siteConfig';
+
+interface HeaderProps {
+  activeSection: string;
+  isDark: boolean;
+  onToggleTheme: () => void;
+  onEnrollClick: (programTitle?: string) => void;
+}
+
+export function Header({ activeSection, isDark, onToggleTheme, onEnrollClick }: HeaderProps) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleNavClick = (id: string) => {
+    setMobileOpen(false);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  return (
+    <header className="sticky top-0 z-40 h-16 border-b border-slate-200/80 dark:border-slate-800/80 bg-[#F8FAFC]/95 dark:bg-[#060E1D]/95 backdrop-blur-md">
+      <div className="mx-auto flex h-full max-w-[1380px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {/* Brand Wordmark */}
+        <a
+          href="#home"
+          onClick={(e) => {
+            e.preventDefault();
+            handleNavClick('home');
+          }}
+          className="font-display text-base sm:text-lg font-bold tracking-tight text-[#0B172A] dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2563EB] rounded-sm"
+        >
+          {siteConfig.brand.name}
+        </a>
+
+        {/* Primary Desktop Navigation */}
+        <nav aria-label="Primary Navigation" className="hidden xl:flex items-center gap-4 2xl:gap-5">
+          {siteConfig.navigation.map((item) => {
+            const isActive = activeSection === item.id;
+            return (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleNavClick(item.id);
+                }}
+                aria-current={isActive ? 'location' : undefined}
+                className={`relative py-1 text-[13px] font-medium transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2563EB] rounded-sm ${
+                  isActive
+                    ? 'text-[#1D4ED8] dark:text-[#60A5FA]'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0B172A] dark:hover:text-white'
+                }`}
+              >
+                {item.label}
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 -bottom-1 h-0.5 rounded-full bg-[#2563EB] dark:bg-[#60A5FA]"
+                  />
+                )}
+              </a>
+            );
+          })}
+        </nav>
+
+        {/* Actions: Theme Toggle, Enroll Now, Mobile Trigger */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B172A] text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700 hover:text-[#0B172A] dark:hover:text-white transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] cursor-pointer"
+          >
+            {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onEnrollClick()}
+            className="hidden sm:inline-flex h-10 items-center justify-center rounded-lg bg-[#C2410C] hover:bg-[#9A3412] px-4 text-sm font-semibold text-white transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C] cursor-pointer"
+          >
+            Enroll Now
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="inline-flex xl:hidden h-11 w-11 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B172A] text-slate-700 dark:text-slate-200 hover:text-[#0B172A] dark:hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] cursor-pointer"
+          >
+            {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile & Tablet Drawer */}
+      {mobileOpen && (
+        <div
+          id="mobile-nav-drawer"
+          className="xl:hidden border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B172A] shadow-lg"
+        >
+          <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
+            <nav aria-label="Mobile Navigation" className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+              {siteConfig.navigation.map((item) => {
+                const isActive = activeSection === item.id;
+                return (
+                  <a
+                    key={item.id}
+                    href={`#${item.id}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleNavClick(item.id);
+                    }}
+                    aria-current={isActive ? 'location' : undefined}
+                    className={`flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-[#2563EB]/10 text-[#1D4ED8] dark:bg-[#2563EB]/20 dark:text-[#93C5FD]'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                    }`}
+                  >
+                    {item.label}
+                  </a>
+                );
+              })}
+            </nav>
+
+            <div className="mt-4 flex flex-col sm:flex-row gap-2.5 border-t border-slate-200 dark:border-slate-800 pt-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onEnrollClick();
+                }}
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-[#C2410C] hover:bg-[#9A3412] px-4 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer"
+              >
+                Enroll Now
+              </button>
+              <a
+                href={siteConfig.links.workshopRegistrationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#060E1D] px-4 py-2.5 text-sm font-semibold text-[#0B172A] dark:text-white hover:border-[#2563EB] transition-colors"
+              >
+                <span>Register for Workshop</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

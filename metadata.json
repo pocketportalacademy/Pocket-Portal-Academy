@@ -1,0 +1,6 @@
+{
+  "name": "Pocket Portal Academy",
+  "description": "AI Training Academy teaching Students and Working Professionals to use AI and Agentic AI in business.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

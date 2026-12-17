@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pocket Portal Academy — AI &amp; Agentic AI Training for Business</title>
+    <meta
+      name="description"
+      content="Learn AI, build Agentic AI workflows, and grow business with practical programs for students and working professionals at Pocket Portal Academy."
+    />
+    <meta
+      name="keywords"
+      content="AI training academy, Agentic AI course, AI for business, AI trainer in India, Pocket Portal Academy, Dr. Saumendra Mohanty"
+    />
+    <meta name="author" content="Dr. Saumendra Mohanty, Pocket Portal Academy" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://pocketacademy.live/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Pocket Portal Academy" />
+    <meta property="og:url" content="https://pocketacademy.live/" />
+    <meta property="og:title" content="Pocket Portal Academy — AI &amp; Agentic AI Training for Business" />
+    <meta
+      property="og:description"
+      content="Learn AI, build Agentic AI workflows, and grow business with hands-on training for students, professionals, and organizations."
+    />
+    <meta property="og:image" content="https://pocketacademy.live/src/assets/images/hero_agentic_ai_1797478592056.jpg" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Pocket Portal Academy — AI &amp; Agentic AI Training for Business" />
+    <meta
+      name="twitter:description"
+      content="Learn AI, build Agentic AI workflows, and grow business with hands-on training for students, professionals, and organizations."
+    />
+    <meta name="twitter:image" content="https://pocketacademy.live/src/assets/images/hero_agentic_ai_1797478592056.jpg" />
+
+    <!-- Google Fonts: Plus Jakarta Sans (Display) + DM Sans (Body) + JetBrains Mono (Indices) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Structured Data (JSON-LD): EducationalOrganization & Person -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "EducationalOrganization",
+            "@id": "https://pocketacademy.live/#organization",
+            "name": "Pocket Portal Academy",
+            "url": "https://pocketacademy.live",
+            "email": "pocketportalacademy@gmail.com",
+            "description": "AI Training Academy teaching Students and Working Professionals to apply AI and Agentic AI in business through hands-on learning.",
+            "founder": {
+              "@id": "https://pocketacademy.live/#founder"
+            },
+            "sameAs": [
+              "https://www.youtube.com/@PocketPortalAcademy",
+              "https://drsaumendramohanty.online"
+            ]
+          },
+          {
+            "@type": "Person",
+            "@id": "https://pocketacademy.live/#founder",
+            "name": "Dr. Saumendra Mohanty",
+            "jobTitle": "Founder & Promoter, AI Trainer, Keynote Speaker & Digital Transformation Consultant",
+            "url": "https://drsaumendramohanty.online",
+            "affiliation": [
+              {
+                "@type": "Organization",
+                "name": "Bennett University"
+              },
+              {
+                "@type": "Organization",
+                "name": "Lloyd Business School"
+              },
+              {
+                "@type": "Organization",
+                "name": "BIMTECH"
+              }
+            ],
+            "worksFor": {
+              "@id": "https://pocketacademy.live/#organization"
+            },
+            "knowsAbout": [
+              "Artificial Intelligence",
+              "Agentic AI",
+              "Business Analytics",
+              "ERP and CRM Automation",
+              "Digital Transformation"
+            ]
+          }
+        ]
+      }
+    </script>
+
+    <!-- Prevent dark-mode flash before React mounts -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('ppa-theme');
+          if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#F8FAFC] text-[#0B172A] dark:bg-[#060E1D] dark:text-[#F1F5F9] antialiased selection:bg-[#2563EB]/20 selection:text-[#1D4ED8] dark:selection:text-[#93C5FD]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

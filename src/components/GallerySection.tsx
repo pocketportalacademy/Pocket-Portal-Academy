@@ -1,0 +1,252 @@
+import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Image as ImageIcon, Maximize2, X } from 'lucide-react';
+import { GalleryCategory, GalleryItem, isPlaceholder, siteConfig } from '../config/siteConfig';
+import { Reveal } from './Reveal';
+
+export function GallerySection() {
+  const [activeCategory, setActiveCategory] = useState<GalleryCategory>('All');
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+
+  const filteredItems: GalleryItem[] =
+    activeCategory === 'All'
+      ? siteConfig.gallery.items
+      : siteConfig.gallery.items.filter((item) => item.category === activeCategory);
+
+  const activeLightboxItem =
+    lightboxIndex !== null && filteredItems[lightboxIndex]
+      ? filteredItems[lightboxIndex]
+      : null;
+
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setLightboxIndex(null);
+      } else if (event.key === 'ArrowRight') {
+        setLightboxIndex((prev) =>
+          prev === null ? null : (prev + 1) % filteredItems.length
+        );
+      } else if (event.key === 'ArrowLeft') {
+        setLightboxIndex((prev) =>
+          prev === null ? null : (prev - 1 + filteredItems.length) % filteredItems.length
+        );
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [lightboxIndex, filteredItems.length]);
+
+  const handleCategorySelect = (category: GalleryCategory) => {
+    setActiveCategory(category);
+    setLightboxIndex(null);
+  };
+
+  return (
+    <section
+      id="gallery"
+      className="border-b border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#060E1D] py-20 sm:py-24"
+    >
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8">
+        <Reveal>
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <p className="text-sm font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
+                {siteConfig.gallery.eyebrow}
+              </p>
+              <h2
+                className="mt-2.5 font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0B172A] dark:text-white"
+                style={{ textWrap: 'balance' }}
+              >
+                {siteConfig.gallery.headline}
+              </h2>
+              <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-300">
+                {siteConfig.gallery.subheading}
+              </p>
+            </div>
+
+            {/* Category Filter Bar */}
+            <div
+              role="tablist"
+              aria-label="Gallery categories"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {siteConfig.gallery.categories.map((cat) => {
+                const selected = cat === activeCategory;
+                return (
+                  <button
+                    key={cat}
+                    role="tab"
+                    type="button"
+                    aria-selected={selected}
+                    onClick={() => handleCategorySelect(cat)}
+                    className={`min-h-[40px] rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] ${
+                      selected
+                        ? 'bg-[#0B172A] dark:bg-[#2563EB] text-white'
+                        : 'border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0B172A] text-slate-700 dark:text-slate-300 hover:border-[#2563EB]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </Reveal>
+
+        {/* Gallery Grid */}
+        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredItems.map((item, idx) => {
+            const hasImage = !isPlaceholder(item.imageUrl) && !brokenImages[item.id];
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setLightboxIndex(idx)}
+                className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0B172A] text-left transition-colors hover:border-[#2563EB] dark:hover:border-[#60A5FA] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+              >
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0B172A]">
+                  {hasImage ? (
+                    <img
+                      src={item.imageUrl}
+                      alt={item.title}
+                      referrerPolicy="no-referrer"
+                      onError={() =>
+                        setBrokenImages((prev) => ({ ...prev, [item.id]: true }))
+                      }
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#0B172A] via-[#122340] to-[#1B3259] p-6 text-center">
+                      <ImageIcon className="h-8 w-8 text-[#60A5FA]" aria-hidden="true" />
+                      <p className="mt-3 font-mono text-xs text-slate-200">
+                        {item.placeholderLabel}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-400">
+                        Category: {item.category}
+                      </p>
+                    </div>
+                  )}
+
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg bg-[#060E1D]/75 text-white opacity-80 transition-opacity group-hover:opacity-100"
+                  >
+                    <Maximize2 className="h-4 w-4" />
+                  </span>
+                </div>
+
+                <div className="p-4 sm:p-5">
+                  <p className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
+                    {item.category}
+                  </p>
+                  <h3 className="mt-1 font-display text-sm sm:text-base font-semibold text-[#0B172A] dark:text-white">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    {item.caption}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Lightbox Modal */}
+      {activeLightboxItem && lightboxIndex !== null && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeLightboxItem.title}
+          onClick={() => setLightboxIndex(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#060E1D]/90 p-4 sm:p-6 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-700 bg-[#0B172A] text-white shadow-2xl"
+          >
+            {/* Header Bar */}
+            <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
+              <p className="text-xs font-medium text-slate-300 tabular-nums">
+                {activeLightboxItem.category} · {lightboxIndex + 1} / {filteredItems.length}
+              </p>
+              <button
+                type="button"
+                onClick={() => setLightboxIndex(null)}
+                aria-label="Close lightbox"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Media Area */}
+            <div className="relative aspect-[16/10] w-full bg-[#060E1D]">
+              {!isPlaceholder(activeLightboxItem.imageUrl) &&
+              !brokenImages[activeLightboxItem.id] ? (
+                <img
+                  src={activeLightboxItem.imageUrl}
+                  alt={activeLightboxItem.title}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center p-8 text-center">
+                  <ImageIcon className="h-12 w-12 text-[#60A5FA]" aria-hidden="true" />
+                  <p className="mt-4 font-mono text-sm text-slate-200">
+                    {activeLightboxItem.placeholderLabel}
+                  </p>
+                  <p className="mt-2 max-w-md text-xs text-slate-400">
+                    Replace <code className="text-slate-200">imageUrl</code> for this item in{' '}
+                    <code className="text-slate-200">src/config/siteConfig.ts</code> to display your full-resolution photo here.
+                  </p>
+                </div>
+              )}
+
+              {filteredItems.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightboxIndex(
+                        (lightboxIndex - 1 + filteredItems.length) % filteredItems.length
+                      )
+                    }
+                    aria-label="Previous image"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#060E1D]/80 text-white hover:bg-[#2563EB] transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightboxIndex((lightboxIndex + 1) % filteredItems.length)
+                    }
+                    aria-label="Next image"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#060E1D]/80 text-white hover:bg-[#2563EB] transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Caption Bar */}
+            <div className="border-t border-slate-800 px-6 py-4">
+              <h3 className="font-display text-base font-semibold text-white">
+                {activeLightboxItem.title}
+              </h3>
+              <p className="mt-1 text-sm text-slate-300">
+                {activeLightboxItem.caption}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
