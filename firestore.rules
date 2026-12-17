@@ -37,10 +37,20 @@ service cloud.firestore {
 
     // --- Validation Blueprints (Synced verbatim with firebase-blueprint.json) ---
     function isValidInquiryFields(data) {
-      return data.phone is string
+      return data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 120
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 254
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.phone is string
         && data.phone.size() >= 7
         && data.phone.size() <= 30
         && data.phone.matches('^[+0-9()\\-\\s]{7,30}$')
+        && data.organisation is string
+        && data.organisation.size() >= 2
+        && data.organisation.size() <= 150
         && data.role is string
         && data.role.size() <= 32
         && data.role in ['Student', 'Working Professional']
@@ -60,12 +70,12 @@ service cloud.firestore {
 
     function isValidInquiryCreate(data) {
       return data.keys().hasAll([
-          'phone', 'role', 'program', 'consent',
-          'source', 'status', 'createdAt'
+          'name', 'email', 'phone', 'organisation', 'role', 'program',
+          'consent', 'source', 'status', 'createdAt'
         ])
         && data.keys().hasOnly([
-          'phone', 'role', 'program', 'consent',
-          'source', 'status', 'createdAt'
+          'name', 'email', 'phone', 'organisation', 'role', 'program',
+          'consent', 'source', 'status', 'createdAt'
         ])
         && isValidInquiryFields(data)
         && data.status == 'new'
@@ -74,12 +84,12 @@ service cloud.firestore {
 
     function isValidInquiryUpdate(data) {
       return data.keys().hasAll([
-          'phone', 'role', 'program', 'consent',
-          'source', 'status', 'createdAt', 'updatedAt'
+          'name', 'email', 'phone', 'organisation', 'role', 'program',
+          'consent', 'source', 'status', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'phone', 'role', 'program', 'consent',
-          'source', 'status', 'createdAt', 'updatedAt'
+          'name', 'email', 'phone', 'organisation', 'role', 'program',
+          'consent', 'source', 'status', 'createdAt', 'updatedAt'
         ])
         && isValidInquiryFields(data)
         && data.updatedAt is timestamp
@@ -111,7 +121,10 @@ service cloud.firestore {
         && isValidId(inquiryId)
         && isAdmin()
         && incoming().createdAt == existing().createdAt
+        && incoming().name == existing().name
+        && incoming().email == existing().email
         && incoming().phone == existing().phone
+        && incoming().organisation == existing().organisation
         && incoming().role == existing().role
         && incoming().program == existing().program
         && incoming().consent == existing().consent

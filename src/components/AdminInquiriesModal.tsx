@@ -17,7 +17,10 @@ import { auth, db, googleProvider, handleFirestoreError, OperationType } from '.
 
 interface InquiryRecord {
   id: string;
+  name: string;
+  email: string;
   phone: string;
+  organisation: string;
   role: 'Student' | 'Working Professional';
   program: string;
   consent: boolean;
@@ -71,9 +74,12 @@ export function AdminInquiriesModal({ open, onClose }: AdminInquiriesModalProps)
         const data = d.data();
         return {
           id: d.id,
-          phone: String(data.phone ?? data.email ?? ''),
+          name: String(data.name ?? ''),
+          email: String(data.email ?? ''),
+          phone: String(data.phone ?? ''),
+          organisation: String(data.organisation ?? ''),
           role: data.role === 'Working Professional' ? 'Working Professional' : 'Student',
-          program: String(data.program ?? data.organisation ?? ''),
+          program: String(data.program ?? ''),
           consent: Boolean(data.consent ?? true),
           source: String(data.source ?? ''),
           status:
@@ -269,11 +275,16 @@ export function AdminInquiriesModal({ open, onClose }: AdminInquiriesModalProps)
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <p className="font-display text-base font-bold text-[#0B172A] dark:text-white">
-                            {inq.phone}
+                            {inq.name || inq.email || inq.phone}
                           </p>
                           <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                            {inq.role} · Consent: {inq.consent ? 'Yes' : 'No'}
+                            {[inq.email, inq.phone, inq.role].filter(Boolean).join(' · ')}
                           </p>
+                          {inq.organisation && (
+                            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+                              Organisation / Institute: {inq.organisation}
+                            </p>
+                          )}
                           <p className="mt-1 text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
                             {inq.program}
                           </p>

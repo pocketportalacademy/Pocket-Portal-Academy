@@ -804,7 +804,7 @@ export const siteConfig = {
       sections: [
         {
           heading: 'Information You Provide',
-          body: 'When you submit an inquiry through the Pocket Portal Academy Contact Us form, we collect the details you voluntarily enter—your phone number, role (Student or Working Professional), program of interest, and consent confirmation—solely to respond to your request.',
+          body: 'When you submit an inquiry through the Pocket Portal Academy Contact Us form, we collect the details you voluntarily enter—your name, email address, phone number, organisation or institute, role (Student or Working Professional), program of interest, and consent confirmation—solely to respond to your request.',
         },
         {
           heading: 'How We Use Your Information',

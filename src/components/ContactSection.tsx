@@ -17,9 +17,16 @@ import { Reveal } from './Reveal';
 
 // Validation constants synchronized verbatim with firebase-blueprint.json & firestore.rules
 const VALIDATION = {
+  NAME_MIN: 2,
+  NAME_MAX: 120,
+  EMAIL_MIN: 5,
+  EMAIL_MAX: 254,
+  EMAIL_PATTERN: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
   PHONE_MIN: 7,
   PHONE_MAX: 30,
   PHONE_PATTERN: /^[+0-9()\-\s]{7,30}$/,
+  ORG_MIN: 2,
+  ORG_MAX: 150,
   PROGRAM_MIN: 2,
   PROGRAM_MAX: 150,
 } as const;
@@ -33,14 +40,20 @@ interface ContactSectionProps {
 }
 
 interface FormState {
+  name: string;
+  email: string;
   phone: string;
+  organisation: string;
   role: 'Student' | 'Working Professional';
   program: string;
   consent: boolean;
 }
 
 interface FormErrors {
+  name?: string;
+  email?: string;
   phone?: string;
+  organisation?: string;
   program?: string;
   consent?: string;
 }
@@ -59,7 +72,10 @@ export function ContactSection({
   onPlaceholderNotice,
 }: ContactSectionProps) {
   const [form, setForm] = useState<FormState>({
+    name: '',
+    email: '',
     phone: '',
+    organisation: '',
     role: selectedRole,
     program: selectedProgram || siteConfig.programs[0].title,
     consent: false,
@@ -89,9 +105,24 @@ export function ContactSection({
 
   const validate = (): FormErrors => {
     const nextErrors: FormErrors = {};
+    const name = form.name.trim();
+    const email = form.email.trim();
     const phone = normalizePhone(form.phone);
+    const organisation = form.organisation.trim();
     const program = form.program.trim();
     const phoneDigits = phone.replace(/[^\d]/g, '');
+
+    if (name.length < VALIDATION.NAME_MIN || name.length > VALIDATION.NAME_MAX) {
+      nextErrors.name = `Please enter your name (${VALIDATION.NAME_MIN}–${VALIDATION.NAME_MAX} characters).`;
+    }
+
+    if (
+      email.length < VALIDATION.EMAIL_MIN ||
+      email.length > VALIDATION.EMAIL_MAX ||
+      !VALIDATION.EMAIL_PATTERN.test(email)
+    ) {
+      nextErrors.email = 'Please enter a valid email address.';
+    }
 
     if (
       phone.length < VALIDATION.PHONE_MIN ||
@@ -101,6 +132,10 @@ export function ContactSection({
       phoneDigits.length > 15
     ) {
       nextErrors.phone = 'Please enter a valid phone number (7–15 digits, e.g. +91 98765 43210).';
+    }
+
+    if (organisation.length < VALIDATION.ORG_MIN || organisation.length > VALIDATION.ORG_MAX) {
+      nextErrors.organisation = `Please enter your organisation or institute (${VALIDATION.ORG_MIN}–${VALIDATION.ORG_MAX} characters).`;
     }
 
     if (program.length < VALIDATION.PROGRAM_MIN || program.length > VALIDATION.PROGRAM_MAX) {
@@ -134,7 +169,10 @@ export function ContactSection({
 
     const collectionPath = 'inquiries';
     const sanitizedPayload = {
+      name: form.name.trim().slice(0, VALIDATION.NAME_MAX),
+      email: form.email.trim().slice(0, VALIDATION.EMAIL_MAX),
       phone: normalizePhone(form.phone).slice(0, VALIDATION.PHONE_MAX),
+      organisation: form.organisation.trim().slice(0, VALIDATION.ORG_MAX),
       role: form.role,
       program: form.program.trim().slice(0, VALIDATION.PROGRAM_MAX),
       consent: true,
@@ -151,7 +189,10 @@ export function ContactSection({
         message: siteConfig.contact.successResponseMessage,
       });
       setForm({
+        name: '',
+        email: '',
         phone: '',
+        organisation: '',
         role: 'Student',
         program: siteConfig.programs[0].title,
         consent: false,
@@ -198,7 +239,7 @@ export function ContactSection({
                 Enroll in a program or request a callback.
               </h2>
               <p className="mt-4 text-base leading-relaxed text-slate-600 dark:text-slate-300">
-                Share your phone number and preferred program track, and our team will reach out promptly.
+                Share your contact details, organisation or institute, and preferred program track, and our team will reach out promptly.
               </p>
 
               {/* Contact Details */}
@@ -288,7 +329,7 @@ export function ContactSection({
             </div>
           </Reveal>
 
-          {/* Right Column: Contact Us Form (Phone Number, Student/Working Professional, Program of Interest, Consent) */}
+          {/* Right Column: Contact Us Form (Name, Email, Phone Number, Organisation / Institute, Student/Working Professional, Program of Interest, Consent) */}
           <Reveal delayMs={80} className="lg:col-span-7">
             <form
               onSubmit={handleSubmit}
@@ -303,38 +344,143 @@ export function ContactSection({
               </p>
 
               <div className="mt-6 space-y-5">
-                {/* Phone Number */}
-                <div>
-                  <label
-                    htmlFor="contact-phone"
-                    className="block text-sm font-medium text-[#0B172A] dark:text-slate-200"
-                  >
-                    Phone Number *
-                  </label>
-                  <input
-                    id="contact-phone"
-                    name="phone"
-                    type="tel"
-                    autoComplete="tel"
-                    maxLength={VALIDATION.PHONE_MAX}
-                    required
-                    value={form.phone}
-                    onChange={(e) => {
-                      setForm((prev) => ({ ...prev, phone: e.target.value }));
-                      if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
-                    }}
-                    placeholder="+91 98765 43210"
-                    className={`mt-1.5 block w-full rounded-lg border bg-[#F8FAFC] dark:bg-[#060E1D] px-3.5 py-2.5 text-sm text-[#0B172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB] ${
-                      errors.phone
-                        ? 'border-red-500 dark:border-red-400'
-                        : 'border-slate-300 dark:border-slate-700'
-                    }`}
-                  />
-                  {errors.phone && (
-                    <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
-                      {errors.phone}
-                    </p>
-                  )}
+                {/* Name & Email */}
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="contact-name"
+                      className="block text-sm font-medium text-[#0B172A] dark:text-slate-200"
+                    >
+                      Name *
+                    </label>
+                    <input
+                      id="contact-name"
+                      name="name"
+                      type="text"
+                      autoComplete="name"
+                      maxLength={VALIDATION.NAME_MAX}
+                      required
+                      value={form.name}
+                      onChange={(e) => {
+                        setForm((prev) => ({ ...prev, name: e.target.value }));
+                        if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+                      }}
+                      placeholder="Enter your full name"
+                      className={`mt-1.5 block w-full rounded-lg border bg-[#F8FAFC] dark:bg-[#060E1D] px-3.5 py-2.5 text-sm text-[#0B172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB] ${
+                        errors.name
+                          ? 'border-red-500 dark:border-red-400'
+                          : 'border-slate-300 dark:border-slate-700'
+                      }`}
+                    />
+                    {errors.name && (
+                      <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                        {errors.name}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="contact-email"
+                      className="block text-sm font-medium text-[#0B172A] dark:text-slate-200"
+                    >
+                      Email *
+                    </label>
+                    <input
+                      id="contact-email"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      maxLength={VALIDATION.EMAIL_MAX}
+                      required
+                      value={form.email}
+                      onChange={(e) => {
+                        setForm((prev) => ({ ...prev, email: e.target.value }));
+                        if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
+                      }}
+                      placeholder="you@example.com"
+                      className={`mt-1.5 block w-full rounded-lg border bg-[#F8FAFC] dark:bg-[#060E1D] px-3.5 py-2.5 text-sm text-[#0B172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB] ${
+                        errors.email
+                          ? 'border-red-500 dark:border-red-400'
+                          : 'border-slate-300 dark:border-slate-700'
+                      }`}
+                    />
+                    {errors.email && (
+                      <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                        {errors.email}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Phone Number & Organisation / Institute */}
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="contact-phone"
+                      className="block text-sm font-medium text-[#0B172A] dark:text-slate-200"
+                    >
+                      Phone Number *
+                    </label>
+                    <input
+                      id="contact-phone"
+                      name="phone"
+                      type="tel"
+                      autoComplete="tel"
+                      maxLength={VALIDATION.PHONE_MAX}
+                      required
+                      value={form.phone}
+                      onChange={(e) => {
+                        setForm((prev) => ({ ...prev, phone: e.target.value }));
+                        if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
+                      }}
+                      placeholder="+91 98765 43210"
+                      className={`mt-1.5 block w-full rounded-lg border bg-[#F8FAFC] dark:bg-[#060E1D] px-3.5 py-2.5 text-sm text-[#0B172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB] ${
+                        errors.phone
+                          ? 'border-red-500 dark:border-red-400'
+                          : 'border-slate-300 dark:border-slate-700'
+                      }`}
+                    />
+                    {errors.phone && (
+                      <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                        {errors.phone}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="contact-organisation"
+                      className="block text-sm font-medium text-[#0B172A] dark:text-slate-200"
+                    >
+                      Organisation / Institute *
+                    </label>
+                    <input
+                      id="contact-organisation"
+                      name="organisation"
+                      type="text"
+                      autoComplete="organization"
+                      maxLength={VALIDATION.ORG_MAX}
+                      required
+                      value={form.organisation}
+                      onChange={(e) => {
+                        setForm((prev) => ({ ...prev, organisation: e.target.value }));
+                        if (errors.organisation)
+                          setErrors((prev) => ({ ...prev, organisation: undefined }));
+                      }}
+                      placeholder="Company, college, or university"
+                      className={`mt-1.5 block w-full rounded-lg border bg-[#F8FAFC] dark:bg-[#060E1D] px-3.5 py-2.5 text-sm text-[#0B172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB] ${
+                        errors.organisation
+                          ? 'border-red-500 dark:border-red-400'
+                          : 'border-slate-300 dark:border-slate-700'
+                      }`}
+                    />
+                    {errors.organisation && (
+                      <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                        {errors.organisation}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 {/* Student / Working Professional */}

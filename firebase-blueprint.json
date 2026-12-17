@@ -5,12 +5,32 @@
       "description": "Contact Us inquiry submitted through Pocket Portal Academy.",
       "type": "object",
       "properties": {
+        "name": {
+          "type": "string",
+          "description": "Full name of the inquirer.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Contact email address of the inquirer.",
+          "minLength": 5,
+          "maxLength": 254,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
         "phone": {
           "type": "string",
           "description": "Contact phone number of the inquirer.",
           "minLength": 7,
           "maxLength": 30,
           "pattern": "^[+0-9()\\-\\s]{7,30}$"
+        },
+        "organisation": {
+          "type": "string",
+          "description": "Organisation or institute of the inquirer.",
+          "minLength": 2,
+          "maxLength": 150
         },
         "role": {
           "type": "string",
@@ -50,7 +70,10 @@
         }
       },
       "required": [
+        "name",
+        "email",
         "phone",
+        "organisation",
         "role",
         "program",
         "consent",

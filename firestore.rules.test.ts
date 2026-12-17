@@ -12,7 +12,10 @@ export interface DirtyDozenCase {
 }
 
 const VALID_BASE_INQUIRY = {
+  name: 'Aarav Sharma',
+  email: 'aarav.sharma@example.com',
   phone: '+91 98765 43210',
+  organisation: 'Bennett University',
   role: 'Working Professional',
   program: 'Agentic AI and Workflow Automation',
   consent: true,
