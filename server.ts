@@ -3,7 +3,6 @@ import { execFile } from 'child_process';
 import crypto from 'crypto';
 import express, { type Request, type Response } from 'express';
 import fs from 'fs';
-import nodemailer from 'nodemailer';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -583,6 +582,7 @@ async function sendInquiryNotification(
     const smtpPort = Number(process.env.SMTP_PORT) || 465;
     const smtpFrom = (process.env.SMTP_FROM || `Pocket Portal Academy <${smtpUser}>`).trim();
 
+    const { default: nodemailer } = await import('nodemailer');
     const transporter = nodemailer.createTransport({
       host: smtpHost,
       port: smtpPort,

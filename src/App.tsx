@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { isPlaceholder, siteConfig } from './config/siteConfig';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
@@ -11,14 +11,36 @@ import { AboutAndAudienceSection } from './components/AboutAndAudienceSection';
 import { ProgramsSection } from './components/ProgramsSection';
 import { AgenticAndPathSection } from './components/AgenticAndPathSection';
 import { FounderSection } from './components/FounderSection';
-import { YouTubeSection } from './components/YouTubeSection';
-import { GallerySection } from './components/GallerySection';
-import { SocialAndFaqSection } from './components/SocialAndFaqSection';
-import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { FloatingActions } from './components/FloatingActions';
-import { BrochureModal, LegalModal, NoticeBanner } from './components/Modals';
-import { AdminInquiriesModal } from './components/AdminInquiriesModal';
+import { NoticeBanner } from './components/Modals';
+
+// Lazy-load below-the-fold sections and Firebase-dependent modals so initial paint is instant
+const YouTubeSection = lazy(() =>
+  import('./components/YouTubeSection').then((m) => ({ default: m.YouTubeSection }))
+);
+const GallerySection = lazy(() =>
+  import('./components/GallerySection').then((m) => ({ default: m.GallerySection }))
+);
+const SocialAndFaqSection = lazy(() =>
+  import('./components/SocialAndFaqSection').then((m) => ({ default: m.SocialAndFaqSection }))
+);
+const ContactSection = lazy(() =>
+  import('./components/ContactSection').then((m) => ({ default: m.ContactSection }))
+);
+const BrochureModal = lazy(() =>
+  import('./components/Modals').then((m) => ({ default: m.BrochureModal }))
+);
+const LegalModal = lazy(() =>
+  import('./components/Modals').then((m) => ({ default: m.LegalModal }))
+);
+const AdminInquiriesModal = lazy(() =>
+  import('./components/AdminInquiriesModal').then((m) => ({ default: m.AdminInquiriesModal }))
+);
+
+function SectionPlaceholder({ id }: { id: string }) {
+  return <section id={id} className="min-h-[240px]" aria-hidden="true" />;
+}
 
 export default function App() {
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -49,11 +71,7 @@ export default function App() {
   // Active menu highlighting via scroll spy
   useEffect(() => {
     const sectionIds = siteConfig.navigation.map((item) => item.id);
-    const elements = sectionIds
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => el !== null);
-
-    if (elements.length === 0 || typeof IntersectionObserver === 'undefined') {
+    if (typeof IntersectionObserver === 'undefined') {
       return;
     }
 
@@ -73,8 +91,19 @@ export default function App() {
       }
     );
 
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    const observeAll = () => {
+      sectionIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) observer.observe(el);
+      });
+    };
+
+    observeAll();
+    const timer = window.setTimeout(observeAll, 800);
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
   }, []);
 
   const scrollToElement = (id: string) => {
@@ -152,19 +181,27 @@ export default function App() {
 
         <FounderSection />
 
-        <YouTubeSection />
+        <Suspense fallback={<SectionPlaceholder id="youtube" />}>
+          <YouTubeSection />
+        </Suspense>
 
-        <GallerySection />
+        <Suspense fallback={<SectionPlaceholder id="gallery" />}>
+          <GallerySection />
+        </Suspense>
 
-        <SocialAndFaqSection onPlaceholderNotice={setNoticeMessage} />
+        <Suspense fallback={<SectionPlaceholder id="social" />}>
+          <SocialAndFaqSection onPlaceholderNotice={setNoticeMessage} />
+        </Suspense>
 
-        <ContactSection
-          selectedProgram={selectedProgram}
-          selectedRole={selectedRole}
-          onOpenPrivacy={() => setLegalModal('privacy')}
-          onDownloadBrochure={handleDownloadBrochure}
-          onPlaceholderNotice={setNoticeMessage}
-        />
+        <Suspense fallback={<SectionPlaceholder id="contact" />}>
+          <ContactSection
+            selectedProgram={selectedProgram}
+            selectedRole={selectedRole}
+            onOpenPrivacy={() => setLegalModal('privacy')}
+            onDownloadBrochure={handleDownloadBrochure}
+            onPlaceholderNotice={setNoticeMessage}
+          />
+        </Suspense>
       </main>
 
       <Footer
@@ -176,18 +213,30 @@ export default function App() {
 
       <FloatingActions onPlaceholderNotice={setNoticeMessage} />
 
-      <LegalModal type={legalModal} onClose={() => setLegalModal(null)} />
+      {legalModal && (
+        <Suspense fallback={null}>
+          <LegalModal type={legalModal} onClose={() => setLegalModal(null)} />
+        </Suspense>
+      )}
 
-      <BrochureModal
-        open={brochureModalOpen}
-        onClose={() => setBrochureModalOpen(false)}
-        onRequestViaContact={() => scrollToElement('contact')}
-      />
+      {brochureModalOpen && (
+        <Suspense fallback={null}>
+          <BrochureModal
+            open={brochureModalOpen}
+            onClose={() => setBrochureModalOpen(false)}
+            onRequestViaContact={() => scrollToElement('contact')}
+          />
+        </Suspense>
+      )}
 
-      <AdminInquiriesModal
-        open={adminModalOpen}
-        onClose={() => setAdminModalOpen(false)}
-      />
+      {adminModalOpen && (
+        <Suspense fallback={null}>
+          <AdminInquiriesModal
+            open={adminModalOpen}
+            onClose={() => setAdminModalOpen(false)}
+          />
+        </Suspense>
+      )}
 
       <NoticeBanner
         message={noticeMessage}

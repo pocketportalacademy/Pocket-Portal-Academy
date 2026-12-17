@@ -13,7 +13,17 @@ export function HeroSection({
   onDownloadBrochure,
   onOpenGallery,
 }: HeroSectionProps) {
+  const [imgSrc, setImgSrc] = useState(siteConfig.images.heroVisual);
   const [imgError, setImgError] = useState(false);
+
+  const handleHeroImgError = () => {
+    const fallbackUrl = '/src/assets/images/hero_agentic_ai_1797478592056.jpg';
+    if (imgSrc !== fallbackUrl) {
+      setImgSrc(fallbackUrl);
+    } else {
+      setImgError(true);
+    }
+  };
 
   return (
     <section
@@ -109,10 +119,12 @@ export function HeroSection({
             <div className="relative w-full overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#0B172A] aspect-[4/3] lg:aspect-auto lg:h-full min-h-[300px]">
               {!imgError ? (
                 <img
-                  src={siteConfig.images.heroVisual}
+                  src={imgSrc}
                   alt={siteConfig.images.heroVisualAlt}
+                  fetchPriority="high"
+                  decoding="async"
                   referrerPolicy="no-referrer"
-                  onError={() => setImgError(true)}
+                  onError={handleHeroImgError}
                   className="h-full w-full object-cover"
                 />
               ) : (

@@ -73,6 +73,8 @@ export function AboutAndAudienceSection({
                   <img
                     src={siteConfig.images.aboutVisual}
                     alt={siteConfig.images.aboutVisualAlt}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => setImgError(true)}
                     className="h-full w-full object-cover"

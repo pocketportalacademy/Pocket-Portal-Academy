@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
-import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -10,10 +9,12 @@ import {
   X,
 } from 'lucide-react';
 import { GalleryCategory, GalleryItem, isPlaceholder, siteConfig } from '../config/siteConfig';
-import { db } from '../firebase';
-import { SavedGalleryCategory, SavedGalleryItem } from '../services/googleDriveAuth';
-import { DriveGalleryImportModal } from './DriveGalleryImportModal';
+import type { SavedGalleryCategory, SavedGalleryItem } from '../services/googleDriveAuth';
 import { Reveal } from './Reveal';
+
+const DriveGalleryImportModal = lazy(() =>
+  import('./DriveGalleryImportModal').then((m) => ({ default: m.DriveGalleryImportModal }))
+);
 
 const PAGE_SIZE = 12;
 
@@ -29,16 +30,33 @@ export function GallerySection() {
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
   const [importModalOpen, setImportModalOpen] = useState(false);
 
-  // Load saved Google Drive gallery images from Firestore (with local manifest fallback)
+  // Load saved gallery fast from local manifest first; fall back to Firestore only if needed
   useEffect(() => {
     let cancelled = false;
 
     async function loadSavedGallery() {
       try {
+        const res = await fetch('/api/gallery/manifest');
+        if (res.ok && !cancelled) {
+          const data = (await res.json()) as { items?: SavedGalleryItem[] };
+          if (Array.isArray(data.items) && data.items.length > 0) {
+            setSavedItems(data.items);
+            return;
+          }
+        }
+      } catch {
+        // Fall through to Firestore
+      }
+
+      try {
+        const [{ collection, getDocs, limit, orderBy, query }, { db }] = await Promise.all([
+          import('firebase/firestore'),
+          import('../firebase'),
+        ]);
         const q = query(
           collection(db, 'galleryItems'),
           orderBy('sortOrder', 'asc'),
-          limit(250)
+          limit(100)
         );
         const snap = await getDocs(q);
         if (!cancelled && !snap.empty) {
@@ -64,19 +82,6 @@ export function GallerySection() {
             };
           });
           setSavedItems(loaded);
-          return;
-        }
-      } catch {
-        // Fall through to local server manifest fallback
-      }
-
-      try {
-        const res = await fetch('/api/gallery/manifest');
-        if (res.ok && !cancelled) {
-          const data = (await res.json()) as { items?: SavedGalleryItem[] };
-          if (Array.isArray(data.items) && data.items.length > 0) {
-            setSavedItems(data.items);
-          }
         }
       } catch {
         // Keep default placeholders if no imported items exist yet
@@ -416,18 +421,22 @@ export function GallerySection() {
         </div>
       )}
 
-      {/* Google Drive Importer Modal */}
-      <DriveGalleryImportModal
-        open={importModalOpen}
-        onClose={() => setImportModalOpen(false)}
-        existingCount={savedItems.length}
-        onImported={(items) => {
-          setSavedItems(items);
-          setBrokenImages({});
-          setActiveCategory('All');
-          setVisibleCount(PAGE_SIZE);
-        }}
-      />
+      {/* Google Drive Importer Modal (lazy-loaded only when opened) */}
+      {importModalOpen && (
+        <Suspense fallback={null}>
+          <DriveGalleryImportModal
+            open={importModalOpen}
+            onClose={() => setImportModalOpen(false)}
+            existingCount={savedItems.length}
+            onImported={(items) => {
+              setSavedItems(items);
+              setBrokenImages({});
+              setActiveCategory('All');
+              setVisibleCount(PAGE_SIZE);
+            }}
+          />
+        </Suspense>
+      )}
     </section>
   );
 }

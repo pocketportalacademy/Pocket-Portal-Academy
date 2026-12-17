@@ -23,6 +23,8 @@ export function FounderSection() {
                   <img
                     src={founder.photoUrl}
                     alt="Dr. Saumendra Mohanty, Founder and Promoter of Pocket Portal Academy"
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => setImgError(true)}
                     className="h-full w-full object-cover object-top"

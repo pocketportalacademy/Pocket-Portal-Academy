@@ -97,6 +97,8 @@ export function YouTubeSection() {
                           <img
                             src={`https://i.ytimg.com/vi/${encodeURIComponent(video.videoId.trim())}/hqdefault.jpg`}
                             alt={video.title}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="h-full w-full object-cover opacity-85 transition-transform duration-300 group-hover:scale-105"
                           />
