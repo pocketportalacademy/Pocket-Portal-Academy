@@ -134,6 +134,7 @@ export default function App() {
         <HeroSection
           onExplorePrograms={() => scrollToElement('programs')}
           onDownloadBrochure={handleDownloadBrochure}
+          onOpenGallery={() => scrollToElement('gallery')}
         />
 
         <AboutAndAudienceSection

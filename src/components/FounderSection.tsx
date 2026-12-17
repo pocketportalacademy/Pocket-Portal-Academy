@@ -18,14 +18,14 @@ export function FounderSection() {
           {/* Left Column: Founder Portrait Frame */}
           <Reveal className="lg:col-span-5">
             <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0B172A]">
-              <div className="relative aspect-[4/5] w-full overflow-hidden">
+              <div className="relative aspect-square w-full overflow-hidden bg-white">
                 {hasPhoto ? (
                   <img
                     src={founder.photoUrl}
                     alt="Dr. Saumendra Mohanty, Founder and Promoter of Pocket Portal Academy"
                     referrerPolicy="no-referrer"
                     onError={() => setImgError(true)}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover object-top"
                   />
                 ) : (
                   <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-[#0B172A] to-[#122340] p-8 text-center">

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Menu, Moon, Sun, X, ArrowUpRight } from 'lucide-react';
+import { Images, Menu, Moon, Sun, X, ArrowUpRight, Youtube } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 
 interface HeaderProps {
@@ -79,7 +79,7 @@ export function Header({ activeSection, isDark, onToggleTheme, onEnrollClick }: 
           })}
         </nav>
 
-        {/* Actions: Theme Toggle, Enroll Now, Mobile Trigger */}
+        {/* Actions: Theme Toggle, Gallery Button, Enroll Now, Mobile Trigger */}
         <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
@@ -89,6 +89,27 @@ export function Header({ activeSection, isDark, onToggleTheme, onEnrollClick }: 
             className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B172A] text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700 hover:text-[#0B172A] dark:hover:text-white transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] cursor-pointer"
           >
             {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+          </button>
+
+          <a
+            href={siteConfig.links.youtubeChannelUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Pocket Portal Academy YouTube Channel"
+            title="Watch on YouTube (@PocketPortalAcademy)"
+            className="hidden sm:inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B172A] hover:border-[#DC2626] dark:hover:border-[#F87171] hover:text-[#DC2626] dark:hover:text-[#F87171] px-3 text-sm font-semibold text-[#0B172A] dark:text-white transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+          >
+            <Youtube className="h-4 w-4 text-[#DC2626] dark:text-[#F87171]" aria-hidden="true" />
+            <span className="hidden md:inline">YouTube</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={() => handleNavClick('gallery')}
+            className="hidden sm:inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B172A] hover:border-[#2563EB] dark:hover:border-[#60A5FA] hover:text-[#1D4ED8] dark:hover:text-[#93C5FD] px-3.5 text-sm font-semibold text-[#0B172A] dark:text-white transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] cursor-pointer"
+          >
+            <Images className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+            <span>Gallery</span>
           </button>
 
           <button
@@ -144,6 +165,24 @@ export function Header({ activeSection, isDark, onToggleTheme, onEnrollClick }: 
             </nav>
 
             <div className="mt-4 flex flex-col sm:flex-row gap-2.5 border-t border-slate-200 dark:border-slate-800 pt-4">
+              <a
+                href={siteConfig.links.youtubeChannelUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#060E1D] px-4 py-2.5 text-sm font-semibold text-[#0B172A] dark:text-white hover:border-[#DC2626] transition-colors"
+              >
+                <Youtube className="h-4 w-4 text-[#DC2626] dark:text-[#F87171]" aria-hidden="true" />
+                <span>YouTube</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => handleNavClick('gallery')}
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#060E1D] px-4 py-2.5 text-sm font-semibold text-[#0B172A] dark:text-white hover:border-[#2563EB] transition-colors cursor-pointer"
+              >
+                <Images className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+                <span>Gallery</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {

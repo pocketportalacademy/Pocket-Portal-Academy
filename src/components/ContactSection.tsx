@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { getWhatsAppUrl, siteConfig } from '../config/siteConfig';
 import { db, handleFirestoreError, OperationType } from '../firebase';
+import firebaseConfig from '../../firebase-applet-config.json';
 import { Reveal } from './Reveal';
 
 // Validation constants synchronized verbatim with firebase-blueprint.json & firestore.rules
@@ -149,6 +150,76 @@ export function ContactSection({
     return nextErrors;
   };
 
+  const saveInquiryViaFirestoreRest = async (payload: {
+    name: string;
+    email: string;
+    phone: string;
+    organisation: string;
+    role: 'Student' | 'Working Professional';
+    program: string;
+    consent: true;
+    source: string;
+    status: 'new';
+  }): Promise<string> => {
+    const randomBytes = new Uint8Array(12);
+    crypto.getRandomValues(randomBytes);
+    const docId =
+      'inq_' +
+      Array.from(randomBytes, (b) => b.toString(16).padStart(2, '0')).join('');
+
+    const commitUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+      firebaseConfig.projectId
+    )}/databases/${encodeURIComponent(
+      firebaseConfig.firestoreDatabaseId
+    )}/documents:commit?key=${encodeURIComponent(firebaseConfig.apiKey)}`;
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 12000);
+
+    try {
+      const response = await fetch(commitUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          writes: [
+            {
+              update: {
+                name: `projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/inquiries/${docId}`,
+                fields: {
+                  name: { stringValue: payload.name },
+                  email: { stringValue: payload.email },
+                  phone: { stringValue: payload.phone },
+                  organisation: { stringValue: payload.organisation },
+                  role: { stringValue: payload.role },
+                  program: { stringValue: payload.program },
+                  consent: { booleanValue: true },
+                  source: { stringValue: payload.source },
+                  status: { stringValue: 'new' },
+                },
+              },
+              updateTransforms: [
+                { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+              ],
+              currentDocument: { exists: false },
+            },
+          ],
+        }),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => null);
+        const msg =
+          errData?.error?.message || `Firestore REST write failed (${response.status})`;
+        throw new Error(msg);
+      }
+
+      return docId;
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (submittingRef.current) return;
@@ -168,41 +239,58 @@ export function ContactSection({
     setStatus({ state: 'submitting' });
 
     const collectionPath = 'inquiries';
-    const sanitizedPayload = {
+    const basePayload = {
       name: form.name.trim().slice(0, VALIDATION.NAME_MAX),
       email: form.email.trim().slice(0, VALIDATION.EMAIL_MAX),
       phone: normalizePhone(form.phone).slice(0, VALIDATION.PHONE_MAX),
       organisation: form.organisation.trim().slice(0, VALIDATION.ORG_MAX),
       role: form.role,
       program: form.program.trim().slice(0, VALIDATION.PROGRAM_MAX),
-      consent: true,
+      consent: true as const,
       source: siteConfig.brand.domain.slice(0, 100),
-      status: 'new',
+      status: 'new' as const,
+    };
+
+    const sanitizedPayload = {
+      ...basePayload,
       createdAt: serverTimestamp(),
     };
 
     try {
-      const docRef = await addDoc(collection(db, collectionPath), sanitizedPayload);
+      let savedDocId = '';
 
-      // Dispatch email notification to sammohanty141@gmail.com via server-side route
+      // Primary: Firebase client SDK (with 8s guard so iframe WebChannel stalls never freeze the button)
       try {
-        await fetch('/api/notify-inquiry', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: sanitizedPayload.name,
-            email: sanitizedPayload.email,
-            phone: sanitizedPayload.phone,
-            organisation: sanitizedPayload.organisation,
-            role: sanitizedPayload.role,
-            program: sanitizedPayload.program,
-            inquiryId: docRef.id,
-          }),
+        const sdkWrite = addDoc(collection(db, collectionPath), sanitizedPayload).then(
+          (docRef) => docRef.id
+        );
+        let timeoutHandle = 0;
+        const timeoutPromise = new Promise<never>((_resolve, reject) => {
+          timeoutHandle = window.setTimeout(
+            () => reject(new Error('FIRESTORE_SDK_TIMEOUT')),
+            8000
+          );
         });
-      } catch (notifyError) {
-        console.error('Email notification dispatch failed:', notifyError);
+        try {
+          savedDocId = await Promise.race([sdkWrite, timeoutPromise]);
+        } finally {
+          window.clearTimeout(timeoutHandle);
+        }
+      } catch (sdkError) {
+        const sdkMsg = sdkError instanceof Error ? sdkError.message : String(sdkError);
+        const isRuleOrQuotaRejection =
+          sdkMsg.toLowerCase().includes('permission') ||
+          sdkMsg.toLowerCase().includes('quota exceeded');
+
+        if (isRuleOrQuotaRejection) {
+          throw sdkError;
+        }
+
+        // Fallback: Direct stateless Firestore HTTPS REST commit (enforces exact same firestore.rules)
+        savedDocId = await saveInquiryViaFirestoreRest(basePayload);
       }
 
+      // Immediately confirm submission to the visitor
       setStatus({
         state: 'success',
         message: siteConfig.contact.successResponseMessage,
@@ -217,6 +305,24 @@ export function ContactSection({
         consent: false,
       });
       setErrors({});
+
+      // Dispatch email notification to sammohanty141@gmail.com in the background (non-blocking)
+      void fetch('/api/notify-inquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          name: basePayload.name,
+          email: basePayload.email,
+          phone: basePayload.phone,
+          organisation: basePayload.organisation,
+          role: basePayload.role,
+          program: basePayload.program,
+          inquiryId: savedDocId,
+        }),
+      }).catch((notifyError) => {
+        console.error('Email notification dispatch failed:', notifyError);
+      });
     } catch (error) {
       const rawMessage = error instanceof Error ? error.message : String(error);
       const isQuotaError = rawMessage.toLowerCase().includes('quota exceeded');
@@ -280,9 +386,12 @@ export function ContactSection({
                   <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
                   <div>
                     <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Phone / WhatsApp</p>
-                    <p className="mt-0.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+                    <a
+                      href={`tel:+${siteConfig.contact.whatsappNumber.replace(/[^\d]/g, '')}`}
+                      className="mt-0.5 block text-sm sm:text-[15px] font-semibold text-[#0B172A] dark:text-white hover:text-[#1D4ED8] dark:hover:text-[#60A5FA]"
+                    >
                       {siteConfig.contact.phoneDisplay}
-                    </p>
+                    </a>
                   </div>
                 </div>
 
@@ -290,7 +399,7 @@ export function ContactSection({
                   <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
                   <div>
                     <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Location</p>
-                    <p className="mt-0.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+                    <p className="mt-0.5 text-sm leading-relaxed font-medium text-slate-700 dark:text-slate-200">
                       {siteConfig.contact.location}
                     </p>
                   </div>

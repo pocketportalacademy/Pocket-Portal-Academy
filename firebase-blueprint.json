@@ -98,6 +98,67 @@
         }
       },
       "required": ["email", "createdAt"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Public gallery image imported from Google Drive for Pocket Portal Academy.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Display title derived from the imported PDF image filename.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "caption": {
+          "type": "string",
+          "description": "Short caption describing the gallery item.",
+          "maxLength": 300
+        },
+        "category": {
+          "type": "string",
+          "description": "Gallery category filter tag.",
+          "enum": ["Workshops", "FDPs", "Corporate", "Students", "Events"]
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Saved local gallery image URL.",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^/assets/gallery/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$"
+        },
+        "driveFileId": {
+          "type": "string",
+          "description": "Original Google Drive file ID.",
+          "minLength": 5,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "webViewLink": {
+          "type": "string",
+          "description": "Optional Google Drive view link for the source PDF.",
+          "maxLength": 500
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display ordering index."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the gallery item was saved."
+        }
+      },
+      "required": [
+        "title",
+        "caption",
+        "category",
+        "imageUrl",
+        "driveFileId",
+        "webViewLink",
+        "sortOrder",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -108,6 +169,10 @@
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Admin role directory strictly restricted to existing verified admins."
+    },
+    "/galleryItems/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Publicly readable gallery images imported from Google Drive; writes restricted to verified admins."
     }
   }
 }

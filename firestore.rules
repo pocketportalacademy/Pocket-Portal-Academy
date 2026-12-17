@@ -106,6 +106,40 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll([
+          'title', 'caption', 'category', 'imageUrl',
+          'driveFileId', 'webViewLink', 'sortOrder', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'caption', 'category', 'imageUrl',
+          'driveFileId', 'webViewLink', 'sortOrder', 'createdAt'
+        ])
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.caption is string
+        && data.caption.size() <= 300
+        && data.category is string
+        && data.category.size() <= 32
+        && data.category in ['Workshops', 'FDPs', 'Corporate', 'Students', 'Events']
+        && data.imageUrl is string
+        && data.imageUrl.size() >= 1
+        && data.imageUrl.size() <= 500
+        && data.imageUrl.matches('^/assets/gallery/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$')
+        && data.driveFileId is string
+        && data.driveFileId.size() >= 5
+        && data.driveFileId.size() <= 128
+        && data.driveFileId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.webViewLink is string
+        && data.webViewLink.size() <= 500
+        && (data.webViewLink == '' || data.webViewLink.matches('^https://.*'))
+        && data.sortOrder is number
+        && data.sortOrder >= 0
+        && data.sortOrder <= 10000
+        && data.createdAt is timestamp;
+    }
+
     // --- Collection: /inquiries/{inquiryId} ---
     // Public Contact Us form submissions (create only, strictly schema-validated).
     // PII isolated: read, list, update, delete restricted to verified admins only.
@@ -145,6 +179,29 @@ service cloud.firestore {
         && isAdmin();
       allow update: if false;
       allow delete: if isVerifiedUser() && isValidId(adminId) && isAdmin();
+    }
+
+    // --- Collection: /galleryItems/{itemId} ---
+    // Public website gallery catalog (contains no PII). Reads are public; writes require verified admin.
+    match /galleryItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidGalleryItem(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+
+      allow update: if isValidGalleryItem(incoming())
+        && isVerifiedUser()
+        && isValidId(itemId)
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().driveFileId == existing().driveFileId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'category', 'imageUrl', 'webViewLink', 'sortOrder']);
+
+      allow delete: if isVerifiedUser() && isValidId(itemId) && isAdmin();
     }
   }
 }

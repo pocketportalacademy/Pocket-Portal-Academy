@@ -1,13 +1,18 @@
 import { useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, Download, Play } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Download, Images, Play } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 
 interface HeroSectionProps {
   onExplorePrograms: () => void;
   onDownloadBrochure: () => void;
+  onOpenGallery: () => void;
 }
 
-export function HeroSection({ onExplorePrograms, onDownloadBrochure }: HeroSectionProps) {
+export function HeroSection({
+  onExplorePrograms,
+  onDownloadBrochure,
+  onOpenGallery,
+}: HeroSectionProps) {
   const [imgError, setImgError] = useState(false);
 
   return (
@@ -82,6 +87,19 @@ export function HeroSection({ onExplorePrograms, onDownloadBrochure }: HeroSecti
               >
                 <Download className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
                 <span>Download Brochure</span>
+              </button>
+
+              <span aria-hidden="true" className="hidden sm:inline text-slate-300 dark:text-slate-700">
+                ·
+              </span>
+
+              <button
+                type="button"
+                onClick={onOpenGallery}
+                className="inline-flex items-center gap-2 font-medium text-slate-700 dark:text-slate-200 hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Images className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+                <span>View Gallery</span>
               </button>
             </div>
           </div>

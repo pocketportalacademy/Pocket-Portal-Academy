@@ -21,7 +21,15 @@ export function YouTubeSection() {
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
               <p className="text-sm font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
-                {youtube.eyebrow} · {youtube.channelHandle}
+                {youtube.eyebrow} ·{' '}
+                <a
+                  href={youtube.channelUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline decoration-[#1D4ED8]/40 dark:decoration-[#60A5FA]/40 underline-offset-4 hover:decoration-current"
+                >
+                  {youtube.channelHandle}
+                </a>
               </p>
               <h2
                 className="mt-2.5 font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0B172A] dark:text-white"
@@ -121,8 +129,12 @@ export function YouTubeSection() {
                     <div>
                       <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                         <span>{video.category}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{video.duration}</span>
+                        {video.duration && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{video.duration}</span>
+                          </>
+                        )}
                       </div>
                       <h3 className="mt-2 font-display text-base font-semibold text-[#0B172A] dark:text-white leading-snug">
                         {video.title}

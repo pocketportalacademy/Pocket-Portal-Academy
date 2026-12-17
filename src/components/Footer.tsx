@@ -67,6 +67,19 @@ export function Footer({
                 {siteConfig.contact.email}
               </a>
             </p>
+            <p className="mt-1 text-xs text-slate-400">
+              Phone / WhatsApp:{' '}
+              <a
+                href={`tel:+${siteConfig.contact.whatsappNumber.replace(/[^\d]/g, '')}`}
+                className="font-medium text-slate-200 hover:text-[#60A5FA]"
+              >
+                {siteConfig.contact.phoneDisplay}
+              </a>
+            </p>
+            <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-slate-400">
+              Location:{' '}
+              <span className="font-medium text-slate-200">{siteConfig.contact.location}</span>
+            </p>
 
             {/* Social Icons */}
             <div className="mt-6 flex items-center gap-2.5">
