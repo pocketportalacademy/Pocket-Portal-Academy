@@ -81,9 +81,15 @@ export function ContactSection({
     }
   }, [selectedRole]);
 
+  const normalizePhone = (raw: string) =>
+    raw
+      .replace(/[^\d+()\-\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
   const validate = (): FormErrors => {
     const nextErrors: FormErrors = {};
-    const phone = form.phone.trim();
+    const phone = normalizePhone(form.phone);
     const program = form.program.trim();
     const phoneDigits = phone.replace(/[^\d]/g, '');
 
@@ -128,7 +134,7 @@ export function ContactSection({
 
     const collectionPath = 'inquiries';
     const sanitizedPayload = {
-      phone: form.phone.trim().slice(0, VALIDATION.PHONE_MAX),
+      phone: normalizePhone(form.phone).slice(0, VALIDATION.PHONE_MAX),
       role: form.role,
       program: form.program.trim().slice(0, VALIDATION.PROGRAM_MAX),
       consent: true,
@@ -152,8 +158,8 @@ export function ContactSection({
       });
       setErrors({});
     } catch (error) {
-      const isQuotaError =
-        error instanceof Error && error.message.toLowerCase().includes('quota exceeded');
+      const rawMessage = error instanceof Error ? error.message : String(error);
+      const isQuotaError = rawMessage.toLowerCase().includes('quota exceeded');
 
       try {
         handleFirestoreError(error, OperationType.CREATE, collectionPath);
@@ -162,7 +168,7 @@ export function ContactSection({
           state: 'error',
           message: isQuotaError
             ? 'Our database has temporarily reached its daily free-tier limit (resets at midnight Pacific). Please email pocketportalacademy@gmail.com directly.'
-            : 'We could not save your query right now. Please try again or email pocketportalacademy@gmail.com directly.',
+            : `We could not save your query right now (${rawMessage}). Please try again or email pocketportalacademy@gmail.com directly.`,
         });
       }
     } finally {
