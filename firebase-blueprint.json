@@ -2,23 +2,9 @@
   "entities": {
     "Inquiry": {
       "title": "Inquiry",
-      "description": "Contact and enrollment inquiry submitted through the Pocket Portal Academy Contact Us form.",
+      "description": "Contact Us inquiry submitted through Pocket Portal Academy.",
       "type": "object",
       "properties": {
-        "name": {
-          "type": "string",
-          "description": "Full name of the inquirer.",
-          "minLength": 2,
-          "maxLength": 120
-        },
-        "email": {
-          "type": "string",
-          "format": "email",
-          "description": "Valid email address of the inquirer.",
-          "minLength": 5,
-          "maxLength": 254,
-          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
-        },
         "phone": {
           "type": "string",
           "description": "Contact phone number of the inquirer.",
@@ -36,12 +22,6 @@
           "description": "Selected Pocket Portal Academy program of interest.",
           "minLength": 2,
           "maxLength": 150
-        },
-        "message": {
-          "type": "string",
-          "description": "Inquiry message or workshop details.",
-          "minLength": 10,
-          "maxLength": 2000
         },
         "consent": {
           "type": "boolean",
@@ -70,12 +50,9 @@
         }
       },
       "required": [
-        "name",
-        "email",
         "phone",
         "role",
         "program",
-        "message",
         "consent",
         "source",
         "status",
@@ -103,7 +80,7 @@
   "firestore": {
     "/inquiries/{inquiryId}": {
       "schema": { "$ref": "#/entities/Inquiry" },
-      "description": "Publicly creatable (strictly schema-validated) and admin-only readable/manageable contact inquiries containing PII."
+      "description": "Publicly creatable (strictly schema-validated) and admin-only readable/manageable Contact Us inquiries containing PII."
     },
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },

@@ -12,12 +12,9 @@ export interface DirtyDozenCase {
 }
 
 const VALID_BASE_INQUIRY = {
-  name: 'Aarav Sharma',
-  email: 'aarav@example.com',
   phone: '+91 98765 43210',
   role: 'Working Professional',
   program: 'Agentic AI and Workflow Automation',
-  message: 'Interested in the upcoming cohort schedule and corporate modules.',
   consent: true,
   source: 'pocketacademy.live',
   status: 'new',
@@ -78,10 +75,10 @@ export const dirtyDozenCases: DirtyDozenCase[] = [
   },
   {
     id: 9,
-    name: 'Resource Poisoning (Oversized Message > 2000 chars)',
+    name: 'Resource Poisoning (Oversized Program > 150 chars)',
     operation: 'create',
     expected: 'PERMISSION_DENIED',
-    payload: { ...VALID_BASE_INQUIRY, message: 'x'.repeat(2500) },
+    payload: { ...VALID_BASE_INQUIRY, program: 'x'.repeat(500) },
   },
   {
     id: 10,
@@ -102,6 +99,6 @@ export const dirtyDozenCases: DirtyDozenCase[] = [
     name: 'Immutable Field Tampering on Update',
     operation: 'update',
     expected: 'PERMISSION_DENIED',
-    payload: { email: 'tampered@example.com', status: 'reviewed' },
+    payload: { phone: '+91 00000 00000', status: 'reviewed' },
   },
 ];

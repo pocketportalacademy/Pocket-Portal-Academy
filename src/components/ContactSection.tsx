@@ -17,18 +17,11 @@ import { Reveal } from './Reveal';
 
 // Validation constants synchronized verbatim with firebase-blueprint.json & firestore.rules
 const VALIDATION = {
-  NAME_MIN: 2,
-  NAME_MAX: 120,
-  EMAIL_MIN: 5,
-  EMAIL_MAX: 254,
-  EMAIL_PATTERN: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
   PHONE_MIN: 7,
   PHONE_MAX: 30,
   PHONE_PATTERN: /^[+0-9()\-\s]{7,30}$/,
   PROGRAM_MIN: 2,
   PROGRAM_MAX: 150,
-  MESSAGE_MIN: 10,
-  MESSAGE_MAX: 2000,
 } as const;
 
 interface ContactSectionProps {
@@ -40,21 +33,15 @@ interface ContactSectionProps {
 }
 
 interface FormState {
-  name: string;
-  email: string;
   phone: string;
   role: 'Student' | 'Working Professional';
   program: string;
-  message: string;
   consent: boolean;
 }
 
 interface FormErrors {
-  name?: string;
-  email?: string;
   phone?: string;
   program?: string;
-  message?: string;
   consent?: string;
 }
 
@@ -72,12 +59,9 @@ export function ContactSection({
   onPlaceholderNotice,
 }: ContactSectionProps) {
   const [form, setForm] = useState<FormState>({
-    name: '',
-    email: '',
     phone: '',
     role: selectedRole,
     program: selectedProgram || siteConfig.programs[0].title,
-    message: '',
     consent: false,
   });
 
@@ -99,25 +83,10 @@ export function ContactSection({
 
   const validate = (): FormErrors => {
     const nextErrors: FormErrors = {};
-    const name = form.name.trim();
-    const email = form.email.trim();
     const phone = form.phone.trim();
     const program = form.program.trim();
-    const message = form.message.trim();
-
-    if (name.length < VALIDATION.NAME_MIN || name.length > VALIDATION.NAME_MAX) {
-      nextErrors.name = `Please enter your full name (${VALIDATION.NAME_MIN}–${VALIDATION.NAME_MAX} characters).`;
-    }
-
-    if (
-      email.length < VALIDATION.EMAIL_MIN ||
-      email.length > VALIDATION.EMAIL_MAX ||
-      !VALIDATION.EMAIL_PATTERN.test(email)
-    ) {
-      nextErrors.email = 'Please enter a valid email address.';
-    }
-
     const phoneDigits = phone.replace(/[^\d]/g, '');
+
     if (
       phone.length < VALIDATION.PHONE_MIN ||
       phone.length > VALIDATION.PHONE_MAX ||
@@ -129,15 +98,11 @@ export function ContactSection({
     }
 
     if (program.length < VALIDATION.PROGRAM_MIN || program.length > VALIDATION.PROGRAM_MAX) {
-      nextErrors.program = 'Please select a program.';
-    }
-
-    if (message.length < VALIDATION.MESSAGE_MIN || message.length > VALIDATION.MESSAGE_MAX) {
-      nextErrors.message = `Please share a brief message (${VALIDATION.MESSAGE_MIN}–${VALIDATION.MESSAGE_MAX} characters).`;
+      nextErrors.program = 'Please select a program of interest.';
     }
 
     if (!form.consent) {
-      nextErrors.consent = 'Please confirm your consent so we can respond to your inquiry.';
+      nextErrors.consent = 'Please confirm your consent so we can contact you.';
     }
 
     return nextErrors;
@@ -163,12 +128,9 @@ export function ContactSection({
 
     const collectionPath = 'inquiries';
     const sanitizedPayload = {
-      name: form.name.trim().slice(0, VALIDATION.NAME_MAX),
-      email: form.email.trim().slice(0, VALIDATION.EMAIL_MAX),
       phone: form.phone.trim().slice(0, VALIDATION.PHONE_MAX),
       role: form.role,
       program: form.program.trim().slice(0, VALIDATION.PROGRAM_MAX),
-      message: form.message.trim().slice(0, VALIDATION.MESSAGE_MAX),
       consent: true,
       source: siteConfig.brand.domain.slice(0, 100),
       status: 'new',
@@ -183,12 +145,9 @@ export function ContactSection({
         message: siteConfig.contact.successResponseMessage,
       });
       setForm({
-        name: '',
-        email: '',
         phone: '',
         role: 'Student',
         program: siteConfig.programs[0].title,
-        message: '',
         consent: false,
       });
       setErrors({});
@@ -203,7 +162,7 @@ export function ContactSection({
           state: 'error',
           message: isQuotaError
             ? 'Our database has temporarily reached its daily free-tier limit (resets at midnight Pacific). Please email pocketportalacademy@gmail.com directly.'
-            : 'We could not save your inquiry right now. Please try again or email pocketportalacademy@gmail.com directly.',
+            : 'We could not save your query right now. Please try again or email pocketportalacademy@gmail.com directly.',
         });
       }
     } finally {
@@ -224,16 +183,16 @@ export function ContactSection({
           <Reveal className="lg:col-span-5 flex flex-col justify-between">
             <div>
               <p className="text-sm font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
-                Contact &amp; Enrollment
+                Contact Us
               </p>
               <h2
                 className="mt-2.5 font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0B172A] dark:text-white"
                 style={{ textWrap: 'balance' }}
               >
-                Enroll in a program or plan a workshop for your team.
+                Enroll in a program or request a callback.
               </h2>
               <p className="mt-4 text-base leading-relaxed text-slate-600 dark:text-slate-300">
-                Share your goals, cohort size, or program questions. We respond to student enrollments, faculty development inquiries, and corporate training requests directly.
+                Share your phone number and preferred program track, and our team will reach out promptly.
               </p>
 
               {/* Contact Details */}
@@ -241,7 +200,7 @@ export function ContactSection({
                 <div className="flex items-start gap-3.5">
                   <Mail className="mt-0.5 h-5 w-5 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
                   <div>
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Email</p>
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Contact Email</p>
                     <a
                       href={`mailto:${siteConfig.contact.email}`}
                       className="mt-0.5 block text-sm sm:text-[15px] font-semibold text-[#0B172A] dark:text-white hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] break-all"
@@ -323,7 +282,7 @@ export function ContactSection({
             </div>
           </Reveal>
 
-          {/* Right Column: Validated Contact Us Form Saving Directly to Firestore */}
+          {/* Right Column: Contact Us Form (Phone Number, Student/Working Professional, Program of Interest, Consent) */}
           <Reveal delayMs={80} className="lg:col-span-7">
             <form
               onSubmit={handleSubmit}
@@ -331,82 +290,14 @@ export function ContactSection({
               className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B172A] p-6 sm:p-8"
             >
               <h3 className="font-display text-xl font-bold text-[#0B172A] dark:text-white">
-                Send an Inquiry
+                Contact Us
               </h3>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                 Fields marked with * are required.
               </p>
 
-              <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
-                {/* Full Name */}
-                <div className="sm:col-span-2">
-                  <label
-                    htmlFor="contact-name"
-                    className="block text-sm font-medium text-[#0B172A] dark:text-slate-200"
-                  >
-                    Full Name *
-                  </label>
-                  <input
-                    id="contact-name"
-                    name="name"
-                    type="text"
-                    autoComplete="name"
-                    maxLength={VALIDATION.NAME_MAX}
-                    required
-                    value={form.name}
-                    onChange={(e) => {
-                      setForm((prev) => ({ ...prev, name: e.target.value }));
-                      if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
-                    }}
-                    placeholder="Enter your full name"
-                    className={`mt-1.5 block w-full rounded-lg border bg-[#F8FAFC] dark:bg-[#060E1D] px-3.5 py-2.5 text-sm text-[#0B172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB] ${
-                      errors.name
-                        ? 'border-red-500 dark:border-red-400'
-                        : 'border-slate-300 dark:border-slate-700'
-                    }`}
-                  />
-                  {errors.name && (
-                    <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
-                      {errors.name}
-                    </p>
-                  )}
-                </div>
-
-                {/* Email */}
-                <div>
-                  <label
-                    htmlFor="contact-email"
-                    className="block text-sm font-medium text-[#0B172A] dark:text-slate-200"
-                  >
-                    Email Address *
-                  </label>
-                  <input
-                    id="contact-email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    maxLength={VALIDATION.EMAIL_MAX}
-                    required
-                    value={form.email}
-                    onChange={(e) => {
-                      setForm((prev) => ({ ...prev, email: e.target.value }));
-                      if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
-                    }}
-                    placeholder="you@example.com"
-                    className={`mt-1.5 block w-full rounded-lg border bg-[#F8FAFC] dark:bg-[#060E1D] px-3.5 py-2.5 text-sm text-[#0B172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB] ${
-                      errors.email
-                        ? 'border-red-500 dark:border-red-400'
-                        : 'border-slate-300 dark:border-slate-700'
-                    }`}
-                  />
-                  {errors.email && (
-                    <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
-                      {errors.email}
-                    </p>
-                  )}
-                </div>
-
-                {/* Phone */}
+              <div className="mt-6 space-y-5">
+                {/* Phone Number */}
                 <div>
                   <label
                     htmlFor="contact-phone"
@@ -441,9 +332,9 @@ export function ContactSection({
                 </div>
 
                 {/* Student / Working Professional */}
-                <fieldset className="sm:col-span-2">
+                <fieldset>
                   <legend className="block text-sm font-medium text-[#0B172A] dark:text-slate-200">
-                    I am a *
+                    Student / Working Professional *
                   </legend>
                   <div className="mt-2 grid grid-cols-2 gap-3">
                     {(['Student', 'Working Professional'] as const).map((option) => {
@@ -467,8 +358,8 @@ export function ContactSection({
                   </div>
                 </fieldset>
 
-                {/* Program Selector */}
-                <div className="sm:col-span-2">
+                {/* Program of Interest */}
+                <div>
                   <label
                     htmlFor="contact-program"
                     className="block text-sm font-medium text-[#0B172A] dark:text-slate-200"
@@ -491,43 +382,15 @@ export function ContactSection({
                       </option>
                     ))}
                   </select>
-                </div>
-
-                {/* Message */}
-                <div className="sm:col-span-2">
-                  <label
-                    htmlFor="contact-message"
-                    className="block text-sm font-medium text-[#0B172A] dark:text-slate-200"
-                  >
-                    Message *
-                  </label>
-                  <textarea
-                    id="contact-message"
-                    name="message"
-                    rows={4}
-                    maxLength={VALIDATION.MESSAGE_MAX}
-                    required
-                    value={form.message}
-                    onChange={(e) => {
-                      setForm((prev) => ({ ...prev, message: e.target.value }));
-                      if (errors.message) setErrors((prev) => ({ ...prev, message: undefined }));
-                    }}
-                    placeholder="Share your learning goals, preferred timeline, or team size for workshops..."
-                    className={`mt-1.5 block w-full rounded-lg border bg-[#F8FAFC] dark:bg-[#060E1D] px-3.5 py-2.5 text-sm text-[#0B172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB] ${
-                      errors.message
-                        ? 'border-red-500 dark:border-red-400'
-                        : 'border-slate-300 dark:border-slate-700'
-                    }`}
-                  />
-                  {errors.message && (
+                  {errors.program && (
                     <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
-                      {errors.message}
+                      {errors.program}
                     </p>
                   )}
                 </div>
 
                 {/* Consent Checkbox */}
-                <div className="sm:col-span-2">
+                <div>
                   <label className="flex items-start gap-3 cursor-pointer">
                     <input
                       type="checkbox"
@@ -566,7 +429,7 @@ export function ContactSection({
                 >
                   <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                   <div>
-                    <p className="font-semibold">Inquiry Submitted</p>
+                    <p className="font-semibold">Query Submitted</p>
                     <p className="mt-0.5 text-xs sm:text-sm">{status.message}</p>
                   </div>
                 </div>
@@ -592,7 +455,7 @@ export function ContactSection({
                   className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-60 px-6 py-3 text-sm font-semibold text-white transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"
                 >
                   <Send className="h-4 w-4" aria-hidden="true" />
-                  <span>{status.state === 'submitting' ? 'Submitting...' : 'Submit Inquiry'}</span>
+                  <span>{status.state === 'submitting' ? 'Submitting...' : 'Submit'}</span>
                 </button>
               </div>
             </form>
