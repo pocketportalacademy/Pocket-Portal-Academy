@@ -42,9 +42,14 @@ export function Footer({
                 e.preventDefault();
                 scrollToTop();
               }}
-              className="font-display text-lg font-bold tracking-tight text-white"
+              aria-label={siteConfig.brand.name}
+              className="inline-flex items-center rounded-xl bg-white px-3.5 py-2 shadow-xs transition-opacity hover:opacity-95"
             >
-              {siteConfig.brand.name}
+              <img
+                src={siteConfig.brand.logoUrl}
+                alt={siteConfig.brand.logoAlt}
+                className="h-12 w-auto object-contain"
+              />
             </a>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-400">
               {siteConfig.brand.tagline}

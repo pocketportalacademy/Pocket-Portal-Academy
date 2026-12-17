@@ -102,6 +102,8 @@ export function isPlaceholder(value: string | undefined | null): boolean {
 export const siteConfig = {
   brand: {
     name: 'Pocket Portal Academy',
+    logoUrl: '/assets/pocket-portal-academy-logo.png',
+    logoAlt: 'Pocket Portal Academy — AI & Agentic AI for Business',
     domain: 'pocketacademy.live',
     url: 'https://pocketacademy.live',
     tagline: 'Practical AI and Agentic AI training for students, professionals, and enterprises.',

@@ -29,18 +29,23 @@ export function Header({ activeSection, isDark, onToggleTheme, onEnrollClick }: 
   };
 
   return (
-    <header className="sticky top-0 z-40 h-16 border-b border-slate-200/80 dark:border-slate-800/80 bg-[#F8FAFC]/95 dark:bg-[#060E1D]/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 h-[72px] border-b border-slate-200/80 dark:border-slate-800/80 bg-[#F8FAFC]/95 dark:bg-[#060E1D]/95 backdrop-blur-md">
       <div className="mx-auto flex h-full max-w-[1380px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        {/* Brand Wordmark */}
+        {/* Brand Logo */}
         <a
           href="#home"
           onClick={(e) => {
             e.preventDefault();
             handleNavClick('home');
           }}
-          className="font-display text-base sm:text-lg font-bold tracking-tight text-[#0B172A] dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2563EB] rounded-sm"
+          aria-label={siteConfig.brand.name}
+          className="inline-flex items-center shrink-0 rounded-lg dark:bg-white/95 dark:px-2.5 dark:py-1 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2563EB]"
         >
-          {siteConfig.brand.name}
+          <img
+            src={siteConfig.brand.logoUrl}
+            alt={siteConfig.brand.logoAlt}
+            className="h-11 sm:h-12 w-auto object-contain"
+          />
         </a>
 
         {/* Primary Desktop Navigation */}
