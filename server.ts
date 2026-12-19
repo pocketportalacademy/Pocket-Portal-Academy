@@ -189,6 +189,7 @@ function isAllowedPublicOrigin(req: Request): boolean {
     if (
       hostname === 'pocketacademy.live' ||
       hostname === 'www.pocketacademy.live' ||
+      hostname === 'pocketportalacademy.netlify.app' ||
       hostname.endsWith('.run.app') ||
       hostname === 'localhost' ||
       hostname === '127.0.0.1'
