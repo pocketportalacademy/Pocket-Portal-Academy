@@ -9,7 +9,11 @@ import {
   X,
 } from 'lucide-react';
 import { GalleryCategory, GalleryItem, isPlaceholder, siteConfig } from '../config/siteConfig';
-import type { SavedGalleryCategory, SavedGalleryItem } from '../services/googleDriveAuth';
+import {
+  extractDriveFolderIdFromInput,
+  type SavedGalleryCategory,
+  type SavedGalleryItem,
+} from '../services/googleDriveAuth';
 import { Reveal } from './Reveal';
 
 const DriveGalleryImportModal = lazy(() =>
@@ -30,37 +34,67 @@ export function GallerySection() {
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
   const [importModalOpen, setImportModalOpen] = useState(false);
 
-  // Load saved gallery fast from local manifest first; fall back to Firestore only if needed
+  // Load gallery permanently with ZERO link pasting, ZERO permissions, and ZERO re-syncing:
+  // 1) Bundled static manifest (/assets/gallery-manifest.json) -> instant on AI Studio & Netlify
+  // 2) Live server manifest or Firestore /galleryItems (if admin updates photos later)
+  // 3) Live public Drive folder endpoint fallback
   useEffect(() => {
     let cancelled = false;
 
     async function loadSavedGallery() {
+      let staticItems: SavedGalleryItem[] = [];
+      let manifestItems: SavedGalleryItem[] = [];
+      let firestoreItems: SavedGalleryItem[] = [];
+      let configFolderId: string | null = extractDriveFolderIdFromInput(
+        siteConfig.gallery.publicDriveFolderUrl || ''
+      );
+
+      // Step 1: Load bundled static manifest of permanent Google Drive links (instant & zero-auth)
       try {
-        const res = await fetch('/api/gallery/manifest');
-        if (res.ok && !cancelled) {
-          const data = (await res.json()) as { items?: SavedGalleryItem[] };
+        const staticRes = await fetch('/assets/gallery-manifest.json');
+        const staticCt = staticRes.headers.get('content-type') || '';
+        if (staticRes.ok && staticCt.includes('application/json') && !cancelled) {
+          const data = (await staticRes.json()) as { items?: SavedGalleryItem[] };
           if (Array.isArray(data.items) && data.items.length > 0) {
-            setSavedItems(data.items);
-            return;
+            staticItems = data.items;
+            setSavedItems(staticItems);
           }
         }
       } catch {
-        // Fall through to Firestore
+        // Continue to live sources
       }
 
+      // Step 2: Check local manifest override (if server has newer permanent Drive links)
       try {
-        const [{ collection, getDocs, limit, orderBy, query }, { db }] = await Promise.all([
-          import('firebase/firestore'),
-          import('../firebase'),
-        ]);
+        const res = await fetch('/api/gallery/manifest');
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json') && !cancelled) {
+          const data = (await res.json()) as { items?: SavedGalleryItem[] };
+          if (Array.isArray(data.items) && data.items.length > 0) {
+            manifestItems = data.items;
+            if (manifestItems.some((item) => item.imageUrl.startsWith('https://'))) {
+              setSavedItems(manifestItems);
+              return;
+            }
+          }
+        }
+      } catch {
+        // Continue to Firestore
+      }
+
+      // Step 3: Check Firestore for newer permanent Drive links or updated public folder ID
+      try {
+        const [{ collection, doc, getDoc, getDocs, limit, orderBy, query }, { db }] =
+          await Promise.all([import('firebase/firestore'), import('../firebase')]);
+
         const q = query(
           collection(db, 'galleryItems'),
           orderBy('sortOrder', 'asc'),
-          limit(100)
+          limit(250)
         );
         const snap = await getDocs(q);
         if (!cancelled && !snap.empty) {
-          const loaded: SavedGalleryItem[] = snap.docs.map((d, idx) => {
+          firestoreItems = snap.docs.map((d, idx) => {
             const data = d.data();
             const cat = (
               ['Workshops', 'FDPs', 'Corporate', 'Students', 'Events'].includes(
@@ -81,10 +115,54 @@ export function GallerySection() {
               sortOrder: typeof data.sortOrder === 'number' ? data.sortOrder : idx,
             };
           });
-          setSavedItems(loaded);
+
+          const hasPermanentUrls = firestoreItems.some((item) =>
+            item.imageUrl.startsWith('https://')
+          );
+          if (hasPermanentUrls) {
+            setSavedItems(firestoreItems);
+            return;
+          }
+        }
+
+        const cfgSnap = await getDoc(doc(db, 'galleryConfig', 'public'));
+        if (cfgSnap.exists()) {
+          const cfgData = cfgSnap.data();
+          if (typeof cfgData.folderId === 'string' && cfgData.folderId.trim().length >= 10) {
+            configFolderId = cfgData.folderId.trim();
+          }
         }
       } catch {
-        // Keep default placeholders if no imported items exist yet
+        // Continue cleanly with staticItems
+      }
+
+      // If we already loaded the permanent bundled Drive manifest, keep it rendered unless live folder differs
+      if (staticItems.length > 0) return;
+
+      // Step 4: Fallback auto-load from configured public Google Drive folder (no OAuth ever needed)
+      if (configFolderId && !cancelled) {
+        try {
+          const driveRes = await fetch(
+            `/api/gallery/public-drive-folder?folderId=${encodeURIComponent(configFolderId)}`
+          );
+          const ct = driveRes.headers.get('content-type') || '';
+          if (driveRes.ok && ct.includes('application/json') && !cancelled) {
+            const data = (await driveRes.json()) as { ok?: boolean; items?: SavedGalleryItem[] };
+            if (data.ok && Array.isArray(data.items) && data.items.length > 0) {
+              setSavedItems(data.items);
+              return;
+            }
+          }
+        } catch {
+          // Fall through to any manifest/firestore entries
+        }
+      }
+
+      if (cancelled) return;
+      if (manifestItems.length > 0) {
+        setSavedItems(manifestItems);
+      } else if (firestoreItems.length > 0) {
+        setSavedItems(firestoreItems);
       }
     }
 
@@ -183,8 +261,8 @@ export function GallerySection() {
                 <FolderSync className="h-4 w-4" aria-hidden="true" />
                 <span>
                   {savedItems.length > 0
-                    ? 'Sync Gallery from Google Drive'
-                    : 'Import Gallery from Google Drive'}
+                    ? 'Manage Google Drive Gallery'
+                    : 'Link Public Google Drive Folder'}
                 </span>
               </button>
 
@@ -349,7 +427,7 @@ export function GallerySection() {
               {!isPlaceholder(activeLightboxItem.imageUrl) &&
               !brokenImages[activeLightboxItem.id] ? (
                 <img
-                  src={activeLightboxItem.imageUrl}
+                  src={activeLightboxItem.imageUrl.replace('&sz=w1200', '&sz=w1600')}
                   alt={activeLightboxItem.title}
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-contain"

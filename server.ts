@@ -40,7 +40,8 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[+0-9()\-\s]{7,30}$/;
 const DOC_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
 const DRIVE_FILE_ID_REGEX = /^[a-zA-Z0-9_-]{5,128}$/;
-const GALLERY_URL_REGEX = /^\/assets\/gallery\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/;
+const GALLERY_URL_REGEX =
+  /^(\/assets\/gallery\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)|https:\/\/drive\.google\.com\/thumbnail\?id=[a-zA-Z0-9_-]+(&sz=w[0-9]{2,4})?|https:\/\/lh3\.googleusercontent\.com\/.*)$/;
 const VALID_GALLERY_CATEGORIES = new Set([
   'Workshops',
   'FDPs',
@@ -672,7 +673,23 @@ async function sendInquiryNotification(
     throw new Error(`FormSubmit error (${formSubmitRes.status}): ${responseText.slice(0, 200)}`);
   }
 
-  return { provider: 'formsubmit', detail: responseText.slice(0, 200) };
+  let parsedSuccess = false;
+  let parsedMessage = '';
+  try {
+    const parsed = JSON.parse(responseText) as { success?: boolean | string; message?: string };
+    parsedSuccess = parsed.success === true || parsed.success === 'true';
+    parsedMessage = typeof parsed.message === 'string' ? parsed.message : '';
+  } catch {
+    throw new Error(`FormSubmit returned an unexpected response: ${responseText.slice(0, 200)}`);
+  }
+
+  if (!parsedSuccess) {
+    throw new Error(
+      `FormSubmit rejected submission: ${parsedMessage || responseText.slice(0, 200)}`
+    );
+  }
+
+  return { provider: 'formsubmit', detail: parsedMessage || responseText.slice(0, 200) };
 }
 
 async function startServer() {
@@ -703,6 +720,124 @@ async function startServer() {
       res.status(200).json({ items: Array.isArray(parsed) ? parsed : [] });
     } catch {
       res.status(200).json({ items: [] });
+    }
+  });
+
+  // Public (zero-OAuth) listing of files in a Google Drive folder shared as "Anyone with the link → Viewer"
+  app.get('/api/gallery/public-drive-folder', async (req: Request, res: Response) => {
+    const rawFolderId = typeof req.query.folderId === 'string' ? req.query.folderId.trim() : '';
+    const rawCategory =
+      typeof req.query.category === 'string' && VALID_GALLERY_CATEGORIES.has(req.query.category)
+        ? (req.query.category as SavedGalleryManifestItem['category'])
+        : 'Events';
+
+    if (!/^[a-zA-Z0-9_-]{10,128}$/.test(rawFolderId)) {
+      res.status(400).json({
+        ok: false,
+        error: 'Invalid Google Drive folder ID. Paste a link like https://drive.google.com/drive/folders/...',
+      });
+      return;
+    }
+
+    const decodeHtml = (input: string) =>
+      input
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&#x27;/gi, "'");
+
+    try {
+      const embedUrl = `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(rawFolderId)}#grid`;
+      const driveRes = await fetch(embedUrl, {
+        signal: AbortSignal.timeout(15000),
+        redirect: 'follow',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; PocketPortalAcademy/1.0)',
+        },
+      });
+
+      if (driveRes.url && driveRes.url.includes('accounts.google.com')) {
+        res.status(403).json({
+          ok: false,
+          error:
+            'This Google Drive folder is private. Set sharing to "Anyone with the link" → "Viewer" in Google Drive and try again.',
+        });
+        return;
+      }
+
+      if (!driveRes.ok) {
+        res.status(driveRes.status === 404 ? 404 : 502).json({
+          ok: false,
+          error:
+            driveRes.status === 404
+              ? 'Google Drive folder not found. Check the link and make sure sharing is set to "Anyone with the link" → "Viewer".'
+              : `Google Drive returned HTTP ${driveRes.status}.`,
+        });
+        return;
+      }
+
+      const html = await driveRes.text();
+      const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
+      const folderName = titleMatch
+        ? decodeHtml(titleMatch[1]).replace(/\s*-\s*Google Drive\s*$/i, '').trim().slice(0, 150)
+        : 'Google Drive Gallery';
+
+      const entryRegex =
+        /class="flip-entry"[^>]*id="entry-([a-zA-Z0-9_-]{10,128})"([\s\S]*?)<div class="flip-entry-title">([^<]+)<\/div>/g;
+
+      const parsedEntries: Array<{ fileId: string; rawName: string }> = [];
+      const seen = new Set<string>();
+      let match: RegExpExecArray | null;
+
+      const skipExtensions =
+        /\.(zip|rar|7z|tar|gz|doc|docx|xls|xlsx|ppt|pptx|txt|csv|mp4|mov|avi|mp3|wav)$/i;
+
+      while ((match = entryRegex.exec(html)) !== null) {
+        const fileId = match[1];
+        const block = match[2] || '';
+        const rawName = decodeHtml(match[3] || '').trim();
+        if (!fileId || seen.has(fileId) || !rawName) continue;
+        // Skip nested subfolders and non-visual files (e.g. .zip archives)
+        if (block.includes('/drive/folders/')) continue;
+        if (skipExtensions.test(rawName)) continue;
+        if (!DRIVE_FILE_ID_REGEX.test(fileId)) continue;
+        seen.add(fileId);
+        parsedEntries.push({ fileId, rawName });
+      }
+
+      parsedEntries.sort((a, b) =>
+        a.rawName.localeCompare(b.rawName, undefined, { numeric: true, sensitivity: 'base' })
+      );
+
+      const items: SavedGalleryManifestItem[] = parsedEntries.slice(0, 250).map((entry, idx) => ({
+        id: `drive_${entry.fileId}`.slice(0, 128),
+        title: formatTitleFromFilename(entry.rawName),
+        caption: folderName || 'Google Drive Gallery',
+        category: inferCategoryFromFilename(entry.rawName, rawCategory),
+        imageUrl: `https://drive.google.com/thumbnail?id=${entry.fileId}&sz=w1200`,
+        driveFileId: entry.fileId,
+        webViewLink: `https://drive.google.com/file/d/${entry.fileId}/view`,
+        sortOrder: idx,
+      }));
+
+      if (items.length === 0) {
+        res.status(404).json({
+          ok: false,
+          error:
+            'No files were visible in that folder. Make sure the folder (and its files) are shared as "Anyone with the link" → "Viewer".',
+        });
+        return;
+      }
+
+      res.status(200).json({ ok: true, folderId: rawFolderId, folderName, items });
+    } catch (error) {
+      console.error('Public Drive folder read error:', error);
+      res.status(502).json({
+        ok: false,
+        error: 'Unable to reach Google Drive right now. Please try again in a moment.',
+      });
     }
   });
 

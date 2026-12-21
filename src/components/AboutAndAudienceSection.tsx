@@ -13,7 +13,7 @@ export function AboutAndAudienceSection({
   onBookCorporate,
 }: AboutAndAudienceSectionProps) {
   const [activeTab, setActiveTab] = useState<'students' | 'professionals'>('students');
-  const [imgError, setImgError] = useState(false);
+  const [approachImgError, setApproachImgError] = useState(false);
 
   const selectedAudience =
     siteConfig.whoItsFor.tabs.find((tab) => tab.id === activeTab) ?? siteConfig.whoItsFor.tabs[0];
@@ -44,52 +44,47 @@ export function AboutAndAudienceSection({
           </Reveal>
 
           <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
-            {/* Left Editorial Column: Mission + Vision + Visual */}
-            <Reveal className="lg:col-span-7 flex flex-col gap-6">
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B172A] p-6">
-                  <p className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">01</p>
-                  <h3 className="mt-2 font-display text-lg font-semibold text-[#0B172A] dark:text-white">
-                    {siteConfig.about.mission.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                    {siteConfig.about.mission.description}
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B172A] p-6">
-                  <p className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">02</p>
-                  <h3 className="mt-2 font-display text-lg font-semibold text-[#0B172A] dark:text-white">
-                    {siteConfig.about.vision.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                    {siteConfig.about.vision.description}
-                  </p>
-                </div>
+            {/* Left Editorial Column: Mission + Vision */}
+            <Reveal className="lg:col-span-5 flex flex-col gap-6">
+              <div className="flex flex-1 flex-col justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B172A] p-6 sm:p-7">
+                <p className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">01</p>
+                <h3 className="mt-2 font-display text-xl font-semibold text-[#0B172A] dark:text-white">
+                  {siteConfig.about.mission.title}
+                </h3>
+                <p className="mt-2.5 text-sm sm:text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
+                  {siteConfig.about.mission.description}
+                </p>
               </div>
 
-              <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-[#0B172A] aspect-[16/9]">
-                {!imgError ? (
-                  <img
-                    src={siteConfig.images.aboutVisual}
-                    alt={siteConfig.images.aboutVisualAlt}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    onError={() => setImgError(true)}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0B172A] to-[#1B3259] p-6 text-center text-sm text-slate-200">
-                    Structured, Hands-On AI &amp; Agentic Systems
-                  </div>
-                )}
+              <div className="flex flex-1 flex-col justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B172A] p-6 sm:p-7">
+                <p className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">02</p>
+                <h3 className="mt-2 font-display text-xl font-semibold text-[#0B172A] dark:text-white">
+                  {siteConfig.about.vision.title}
+                </h3>
+                <p className="mt-2.5 text-sm sm:text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
+                  {siteConfig.about.vision.description}
+                </p>
               </div>
             </Reveal>
 
             {/* Right Column: Learn by Doing Approach */}
-            <Reveal delayMs={80} className="lg:col-span-5 flex">
-              <div className="flex w-full flex-col justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-[#0B172A] dark:bg-[#0F1E3A] p-7 sm:p-8 text-white">
+            <Reveal delayMs={80} className="lg:col-span-7 flex">
+              <div className="flex w-full flex-col justify-between overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-[#0B172A] dark:bg-[#0F1E3A] text-white">
+                {!approachImgError && (
+                  <div className="aspect-[4/3] w-full overflow-hidden border-b border-white/10 bg-[#060E1D]">
+                    <img
+                      src={siteConfig.images.approachVisual}
+                      alt={siteConfig.images.approachVisualAlt}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      onError={() => setApproachImgError(true)}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                )}
+
+                <div className="flex flex-1 flex-col justify-between p-7 sm:p-8">
                 <div>
                   <p className="text-xs font-medium text-[#60A5FA]">03 · Methodology</p>
                   <h3 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-white">
@@ -120,6 +115,7 @@ export function AboutAndAudienceSection({
                     <span>Explore Programs</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
+                </div>
                 </div>
               </div>
             </Reveal>

@@ -122,10 +122,10 @@
         },
         "imageUrl": {
           "type": "string",
-          "description": "Saved local gallery image URL.",
+          "description": "Saved local gallery image URL or permanent Google Drive thumbnail URL.",
           "minLength": 1,
           "maxLength": 500,
-          "pattern": "^/assets/gallery/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$"
+          "pattern": "^(/assets/gallery/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)|https://drive\\.google\\.com/thumbnail\\?id=[a-zA-Z0-9_\\-]+(&sz=w[0-9]{2,4})?|https://lh3\\.googleusercontent\\.com/.*)$"
         },
         "driveFileId": {
           "type": "string",
@@ -159,6 +159,36 @@
         "sortOrder",
         "createdAt"
       ]
+    },
+    "GalleryConfig": {
+      "title": "GalleryConfig",
+      "description": "Publicly readable configuration storing the permanent Google Drive gallery folder link.",
+      "type": "object",
+      "properties": {
+        "folderId": {
+          "type": "string",
+          "description": "Google Drive folder ID shared as Anyone with the link (Viewer).",
+          "minLength": 10,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "folderUrl": {
+          "type": "string",
+          "description": "Canonical Google Drive folder URL.",
+          "maxLength": 500
+        },
+        "folderName": {
+          "type": "string",
+          "description": "Friendly display name for the folder.",
+          "maxLength": 150
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the configuration was last updated."
+        }
+      },
+      "required": ["folderId", "folderUrl", "folderName", "updatedAt"]
     }
   },
   "firestore": {
@@ -173,6 +203,10 @@
     "/galleryItems/{itemId}": {
       "schema": { "$ref": "#/entities/GalleryItem" },
       "description": "Publicly readable gallery images imported from Google Drive; writes restricted to verified admins."
+    },
+    "/galleryConfig/{configId}": {
+      "schema": { "$ref": "#/entities/GalleryConfig" },
+      "description": "Public Google Drive gallery folder settings; readable publicly for the 'public' doc, writable only by verified admins."
     }
   }
 }

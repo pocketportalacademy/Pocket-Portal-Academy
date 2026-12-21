@@ -130,8 +130,8 @@ export const siteConfig = {
     brochureUrl: '[ADD HERE: Direct URL to Pocket Portal Academy Brochure PDF]',
     facebookUrl: '[ADD HERE: https://www.facebook.com/your-page]',
     facebookPagePluginUrl: '[ADD HERE: https://www.facebook.com/your-page]',
-    instagramUrl: '[ADD HERE: https://www.instagram.com/your-handle]',
-    instagramHandle: '[ADD HERE: @your-instagram-handle]',
+    instagramUrl: 'https://www.instagram.com/saumendra.mohanty.9/',
+    instagramHandle: '@saumendra.mohanty.9',
     linkedinUrl: '[ADD HERE: https://www.linkedin.com/company/your-page]',
   },
 
@@ -158,10 +158,12 @@ export const siteConfig = {
   ] as NavItem[],
 
   images: {
-    heroVisual: '/assets/gallery/up_466c54c1c9ca2084.jpg',
-    heroVisualAlt: 'Dr. Saumendra Mohanty conducting a live hands-on AI training workshop in a computer lab',
+    heroVisual: 'https://drive.google.com/thumbnail?id=1c_CQVgRGrCsJL6dv5LqOy1Dh4VPMucMb&sz=w1200',
+    heroVisualAlt: 'Pocket Portal Academy — Bhutan Academic Leadership Program on AI in Education (December 2026)',
     aboutVisual: '/src/assets/images/about_ai_systems_1797478592180.jpg',
     aboutVisualAlt: 'Modular architectural blocks illustrating hands-on AI system design',
+    approachVisual: 'https://drive.google.com/thumbnail?id=1-wEcpvS3HspyU7PLWHgb0GnsDjypvYIE&sz=w1200',
+    approachVisualAlt: 'GIPS ATAL Faculty Development Program interactive session audience (2026)',
   },
 
   hero: {
@@ -580,7 +582,8 @@ export const siteConfig = {
     eyebrow: 'Gallery',
     headline: 'Workshops, FDPs, corporate programs, and campus sessions.',
     subheading:
-      'Filter by category and select any tile to inspect details in full view. Replace the image URLs and captions in siteConfig.ts with your event photography.',
+      'Filter by category and select any tile to inspect details in full view.',
+    publicDriveFolderUrl: 'https://drive.google.com/drive/folders/1r8l2XYhMEasUxB89WTUUNNfiIJRDV_FL',
     categories: ['All', 'Workshops', 'FDPs', 'Corporate', 'Students', 'Events'] as GalleryCategory[],
     items: [
       {

@@ -307,22 +307,83 @@ export function ContactSection({
       setErrors({});
 
       // Dispatch email notification to sammohanty141@gmail.com in the background (non-blocking)
-      void fetch('/api/notify-inquiry', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        keepalive: true,
-        body: JSON.stringify({
-          name: basePayload.name,
-          email: basePayload.email,
-          phone: basePayload.phone,
-          organisation: basePayload.organisation,
-          role: basePayload.role,
-          program: basePayload.program,
-          inquiryId: savedDocId,
-        }),
-      }).catch((notifyError) => {
-        console.error('Email notification dispatch failed:', notifyError);
-      });
+      // Uses server route /api/notify-inquiry when available (AI Studio / Node host),
+      // and falls back to direct FormSubmit HTTPS delivery on static hosts like Netlify.
+      const stripHeaderChars = (val: string) => val.replace(/[\r\n\t]+/g, ' ').trim();
+      const notifyPayload = {
+        name: basePayload.name,
+        email: basePayload.email,
+        phone: basePayload.phone,
+        organisation: basePayload.organisation,
+        role: basePayload.role,
+        program: basePayload.program,
+        inquiryId: savedDocId,
+      };
+
+      void (async () => {
+        let deliveredByServer = false;
+        try {
+          const serverRes = await fetch('/api/notify-inquiry', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+            signal: AbortSignal.timeout(15000),
+            body: JSON.stringify(notifyPayload),
+          });
+          const contentType = serverRes.headers.get('content-type') || '';
+          if (serverRes.ok && contentType.includes('application/json')) {
+            const data = (await serverRes.json().catch(() => null)) as { ok?: boolean } | null;
+            if (data?.ok === true) {
+              deliveredByServer = true;
+            }
+          }
+        } catch {
+          // Server route unavailable (e.g. static Netlify deployment) — fall through to FormSubmit
+        }
+
+        if (deliveredByServer) return;
+
+        try {
+          const fsRes = await fetch('https://formsubmit.co/ajax/sammohanty141@gmail.com', {
+            method: 'POST',
+            keepalive: true,
+            signal: AbortSignal.timeout(20000),
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              _subject: stripHeaderChars(
+                `New Pocket Portal Academy Inquiry: ${basePayload.name} (${basePayload.program})`
+              ),
+              _replyto: stripHeaderChars(basePayload.email),
+              _template: 'table',
+              _captcha: 'false',
+              Name: basePayload.name,
+              Email: basePayload.email,
+              Phone: basePayload.phone,
+              Organisation_Institute: basePayload.organisation,
+              Profile: basePayload.role,
+              Program_of_Interest: basePayload.program,
+              Firestore_ID: savedDocId || 'N/A',
+              Submitted_At_UTC: new Date().toISOString(),
+            }),
+          });
+          const fsData = (await fsRes.json().catch(() => null)) as {
+            success?: boolean | string;
+            message?: string;
+          } | null;
+          const ok = fsData?.success === true || fsData?.success === 'true';
+          if (!fsRes.ok || !ok) {
+            console.warn(
+              'FormSubmit notification did not confirm delivery:',
+              fsData?.message || fsRes.status
+            );
+          }
+        } catch (fsError) {
+          console.error('Direct FormSubmit notification failed:', fsError);
+        }
+      })();
     } catch (error) {
       const rawMessage = error instanceof Error ? error.message : String(error);
       const isQuotaError = rawMessage.toLowerCase().includes('quota exceeded');

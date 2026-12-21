@@ -1,10 +1,12 @@
 import { ChangeEvent, useCallback, useEffect, useState } from 'react';
 import { FirebaseError } from 'firebase/app';
+import { signInWithPopup } from 'firebase/auth';
 import {
   collection,
   doc,
   getDocs,
   serverTimestamp,
+  setDoc,
   writeBatch,
 } from 'firebase/firestore';
 import {
@@ -14,6 +16,7 @@ import {
   FileArchive,
   FolderOpen,
   Image as ImageIcon,
+  Link2,
   Loader2,
   RefreshCw,
   Search,
@@ -21,11 +24,13 @@ import {
   UploadCloud,
   X,
 } from 'lucide-react';
-import { auth, db } from '../firebase';
+import { siteConfig } from '../config/siteConfig';
+import { auth, db, googleProvider } from '../firebase';
 import {
   clearDriveAccessToken,
   DriveFolder,
   DriveMediaFile,
+  extractDriveFolderIdFromInput,
   formatTitleFromFilename,
   getCachedDriveAccessToken,
   inferCategoryFromFilename,
@@ -52,9 +57,26 @@ const CATEGORIES: SavedGalleryCategory[] = [
   'Students',
 ];
 
-async function persistGalleryToFirestore(items: SavedGalleryItem[]): Promise<void> {
+async function persistGalleryToFirestore(
+  items: SavedGalleryItem[],
+  replaceStaleLocal = false
+): Promise<void> {
   const existingSnap = await getDocs(collection(db, 'galleryItems'));
   const existingIds = new Set(existingSnap.docs.map((d) => d.id));
+  const nextIds = new Set(items.map((item) => item.id));
+
+  if (replaceStaleLocal) {
+    const staleDocs = existingSnap.docs.filter(
+      (d) => !nextIds.has(d.id) && String(d.data().imageUrl ?? '').startsWith('/assets/gallery/')
+    );
+    for (let i = 0; i < staleDocs.length; i += 50) {
+      const batch = writeBatch(db);
+      for (const stale of staleDocs.slice(i, i + 50)) {
+        batch.delete(stale.ref);
+      }
+      await batch.commit();
+    }
+  }
 
   const FS_CHUNK = 50;
   for (let i = 0; i < items.length; i += FS_CHUNK) {
@@ -94,7 +116,11 @@ export function DriveGalleryImportModal({
   existingCount,
   onImported,
 }: DriveGalleryImportModalProps) {
-  const [activeTab, setActiveTab] = useState<'drive' | 'upload'>('drive');
+  const [activeTab, setActiveTab] = useState<'public' | 'drive' | 'upload'>('public');
+  const [publicFolderUrl, setPublicFolderUrl] = useState(
+    () => siteConfig.gallery.publicDriveFolderUrl || ''
+  );
+  const [loadingPublic, setLoadingPublic] = useState(false);
   const [accessToken, setAccessToken] = useState<string | null>(() =>
     getCachedDriveAccessToken()
   );
@@ -255,6 +281,167 @@ export function DriveGalleryImportModal({
       }
     } finally {
       setSigningIn(false);
+    }
+  };
+
+  const handleAdminSignInNoDriveScope = async () => {
+    if (signingIn) return;
+    setSigningIn(true);
+    setAuthError(null);
+    setErrorMsg(null);
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      setSignedInEmail(result.user.email || null);
+    } catch (error) {
+      if (error instanceof FirebaseError) {
+        if (error.code === 'auth/popup-blocked') {
+          setAuthError(
+            'Your browser blocked the Google sign-in popup. Allow popups or open this app in a new tab and try again.'
+          );
+        } else if (
+          error.code === 'auth/popup-closed-by-user' ||
+          error.code === 'auth/cancelled-popup-request'
+        ) {
+          setAuthError('Sign-in was closed before finishing. Please try again.');
+        } else {
+          setAuthError(`Google Sign-In failed (${error.code}): ${error.message}`);
+        }
+      } else {
+        setAuthError(error instanceof Error ? error.message : 'Unable to sign in.');
+      }
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleLinkPublicDriveFolder = async () => {
+    const folderId = extractDriveFolderIdFromInput(publicFolderUrl);
+    if (!folderId) {
+      setErrorMsg(
+        'Please paste a valid Google Drive folder link (e.g. https://drive.google.com/drive/folders/...).'
+      );
+      return;
+    }
+    setLoadingPublic(true);
+    setErrorMsg(null);
+    setStatusMessage(null);
+
+    try {
+      const res = await fetch(
+        `/api/gallery/public-drive-folder?folderId=${encodeURIComponent(folderId)}&category=${encodeURIComponent(defaultCategory)}`
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        folderName?: string;
+        items?: SavedGalleryItem[];
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok || !Array.isArray(data.items) || data.items.length === 0) {
+        setErrorMsg(
+          data.error ||
+            'Could not read files from that folder. Make sure sharing is set to "Anyone with the link" → "Viewer".'
+        );
+        return;
+      }
+
+      const items = data.items;
+      const folderName = data.folderName || 'Google Drive Gallery';
+      onImported(items);
+
+      if (auth.currentUser) {
+        const authHeaders = await getAuthHeaders(accessToken);
+        await fetch('/api/gallery/manifest', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...authHeaders,
+          },
+          body: JSON.stringify({ items }),
+        }).catch(() => {
+          // Non-fatal if static host
+        });
+
+        await persistGalleryToFirestore(items, true);
+        await setDoc(doc(db, 'galleryConfig', 'public'), {
+          folderId,
+          folderUrl: `https://drive.google.com/drive/folders/${folderId}`,
+          folderName: folderName.slice(0, 150),
+          updatedAt: serverTimestamp(),
+        });
+        setStatusMessage(
+          `Saved ${items.length} permanent Google Drive images from "${folderName}"! Visitors will now load them automatically with zero sign-in or re-sync.`
+        );
+      } else {
+        setStatusMessage(
+          `Loaded ${items.length} images from "${folderName}" for preview. Sign in as Admin (no Drive permission needed) and click again to save this folder permanently for all visitors.`
+        );
+      }
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Unable to load images from that Google Drive folder.'
+      );
+    } finally {
+      setLoadingPublic(false);
+    }
+  };
+
+  const handleSavePermanentDriveLinksFromOAuth = async () => {
+    if (!selectedFolder || files.length === 0 || importing) return;
+    setImporting(true);
+    setErrorMsg(null);
+    setStatusMessage(null);
+
+    try {
+      const items: SavedGalleryItem[] = files.map((file, idx) => ({
+        id: `drive_${file.id}`.slice(0, 128),
+        title: formatTitleFromFilename(file.name),
+        caption: selectedFolder.name || 'Google Drive Gallery',
+        category: inferCategoryFromFilename(file.name, defaultCategory),
+        imageUrl: `https://drive.google.com/thumbnail?id=${file.id}&sz=w1200`,
+        driveFileId: file.id,
+        webViewLink: file.webViewLink || `https://drive.google.com/file/d/${file.id}/view`,
+        sortOrder: idx,
+      }));
+
+      const authHeaders = await getAuthHeaders(accessToken);
+      await fetch('/api/gallery/manifest', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders,
+        },
+        body: JSON.stringify({ items }),
+      }).catch(() => {
+        // Non-fatal
+      });
+
+      await persistGalleryToFirestore(items, true);
+      if (auth.currentUser) {
+        await setDoc(doc(db, 'galleryConfig', 'public'), {
+          folderId: selectedFolder.id,
+          folderUrl: `https://drive.google.com/drive/folders/${selectedFolder.id}`,
+          folderName: selectedFolder.name.slice(0, 150),
+          updatedAt: serverTimestamp(),
+        }).catch(() => {
+          // Non-fatal
+        });
+      }
+
+      onImported(items);
+      setStatusMessage(
+        `Saved ${items.length} permanent Google Drive links from "${selectedFolder.name}"! Make sure the folder is shared as "Anyone with the link → Viewer" so visitors can view every photo without signing in.`
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Unable to save permanent Google Drive links.'
+      );
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -598,81 +785,46 @@ export function DriveGalleryImportModal({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6">
-          {!isAuthenticated ? (
-            <div className="flex flex-col items-center justify-center py-8 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2563EB]/10 text-[#1D4ED8] dark:text-[#60A5FA]">
-                <FolderOpen className="h-7 w-7" aria-hidden="true" />
-              </div>
-              <h3 className="mt-4 font-display text-lg font-bold text-[#0B172A] dark:text-white">
-                Connect Google Drive &amp; Gallery Manager
-              </h3>
-              <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                Sign in with your administrator Google account (<span className="font-medium text-slate-900 dark:text-white">sammohanty141@gmail.com</span>) to import your <strong>Gallery PDF Images</strong> folder from Google Drive or upload a ZIP / PDF batch from your computer.
-              </p>
-
-              {/* Official-style Sign in with Google button */}
-              <button
-                type="button"
-                disabled={signingIn}
-                onClick={() => void handleGoogleDriveSignIn()}
-                className="mt-6 inline-flex min-h-[46px] items-center justify-center gap-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-5 py-2.5 text-sm font-semibold text-slate-800 dark:text-white shadow-xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-60 transition-colors cursor-pointer"
-              >
-                <svg viewBox="0 0 48 48" className="h-5 w-5 shrink-0" aria-hidden="true">
-                  <path
-                    fill="#EA4335"
-                    d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
-                  />
-                  <path
-                    fill="#4285F4"
-                    d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
-                  />
-                </svg>
-                <span>{signingIn ? 'Connecting to Google...' : 'Sign in with Google'}</span>
-              </button>
-
-              {authError && (
-                <div
-                  role="alert"
-                  className="mt-5 max-w-lg text-left flex items-start gap-2.5 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-900 dark:text-red-200"
-                >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
-                  <div className="space-y-2">
-                    <p>{authError}</p>
-                    <a
-                      href={typeof window !== 'undefined' ? window.location.href : '#'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] underline underline-offset-2"
-                    >
-                      <span>Open app in a new tab</span>
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {/* Connected Account Bar & Mode Switcher */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#060E1D] px-4 py-3 text-xs">
+          <div className="space-y-6">
+            {/* Session Status Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#060E1D] px-4 py-3 text-xs">
+              {isAuthenticated ? (
                 <span className="text-slate-600 dark:text-slate-300">
                   Signed in
                   {signedInEmail ? (
                     <>
                       {' '}
-                      as <strong className="text-[#0B172A] dark:text-white">{signedInEmail}</strong>
+                      as{' '}
+                      <strong className="text-[#0B172A] dark:text-white">{signedInEmail}</strong>
                     </>
                   ) : null}
+                  {!accessToken ? (
+                    <span className="ml-1.5 text-emerald-700 dark:text-emerald-400">
+                      (No Drive permission needed)
+                    </span>
+                  ) : null}
                 </span>
-                {existingCount > 0 && (
+              ) : (
+                <span className="text-slate-600 dark:text-slate-300">
+                  Paste a shared Google Drive folder link below to load images permanently without Drive permissions.
+                </span>
+              )}
+
+              <div className="flex items-center gap-3">
+                {!auth.currentUser && (
+                  <button
+                    type="button"
+                    disabled={signingIn || importing || loadingPublic}
+                    onClick={() => void handleAdminSignInNoDriveScope()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B172A] px-3 py-1.5 font-semibold text-[#0B172A] dark:text-white hover:border-[#2563EB] disabled:opacity-50 cursor-pointer"
+                  >
+                    <span>
+                      {signingIn ? 'Signing in...' : 'Admin Sign-In (No Drive Permission)'}
+                    </span>
+                  </button>
+                )}
+
+                {isAuthenticated && existingCount > 0 && (
                   <button
                     type="button"
                     disabled={importing || clearing}
@@ -684,48 +836,178 @@ export function DriveGalleryImportModal({
                   </button>
                 )}
               </div>
+            </div>
 
-              {/* Source Tabs: Google Drive vs Upload ZIP/PDFs */}
-              <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#060E1D] p-1">
-                <button
-                  type="button"
-                  disabled={importing}
-                  onClick={() => {
-                    setActiveTab('drive');
-                    setErrorMsg(null);
-                  }}
-                  className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                    activeTab === 'drive'
-                      ? 'bg-[#0B172A] dark:bg-[#2563EB] text-white'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-[#0B172A] dark:hover:text-white'
-                  }`}
-                >
-                  <FolderOpen className="h-4 w-4" aria-hidden="true" />
-                  <span>Google Drive Folder</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={importing}
-                  onClick={() => {
-                    setActiveTab('upload');
-                    setErrorMsg(null);
-                  }}
-                  className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                    activeTab === 'upload'
-                      ? 'bg-[#0B172A] dark:bg-[#2563EB] text-white'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-[#0B172A] dark:hover:text-white'
-                  }`}
-                >
-                  <FileArchive className="h-4 w-4" aria-hidden="true" />
-                  <span>Upload ZIP / PDFs</span>
-                </button>
+            {authError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-900 dark:text-red-200"
+              >
+                <AlertCircle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400"
+                  aria-hidden="true"
+                />
+                <div className="space-y-2">
+                  <p>{authError}</p>
+                  <a
+                    href={typeof window !== 'undefined' ? window.location.href : '#'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] underline underline-offset-2"
+                  >
+                    <span>Open app in a new tab</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                </div>
               </div>
+            )}
 
-              {activeTab === 'drive' ? (
+            {/* Source Tabs: Public Drive Link vs Drive Sign-In (Private) vs Upload ZIP/PDFs */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#060E1D] p-1">
+              <button
+                type="button"
+                disabled={importing || loadingPublic}
+                onClick={() => {
+                  setActiveTab('public');
+                  setErrorMsg(null);
+                }}
+                className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  activeTab === 'public'
+                    ? 'bg-[#0B172A] dark:bg-[#2563EB] text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0B172A] dark:hover:text-white'
+                }`}
+              >
+                <Link2 className="h-4 w-4" aria-hidden="true" />
+                <span>Public Drive Link</span>
+              </button>
+              <button
+                type="button"
+                disabled={importing || loadingPublic}
+                onClick={() => {
+                  setActiveTab('drive');
+                  setErrorMsg(null);
+                }}
+                className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  activeTab === 'drive'
+                    ? 'bg-[#0B172A] dark:bg-[#2563EB] text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0B172A] dark:hover:text-white'
+                }`}
+              >
+                <FolderOpen className="h-4 w-4" aria-hidden="true" />
+                <span>Drive Sign-In (Private)</span>
+              </button>
+              <button
+                type="button"
+                disabled={importing || loadingPublic}
+                onClick={() => {
+                  setActiveTab('upload');
+                  setErrorMsg(null);
+                }}
+                className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  activeTab === 'upload'
+                    ? 'bg-[#0B172A] dark:bg-[#2563EB] text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0B172A] dark:hover:text-white'
+                }`}
+              >
+                <FileArchive className="h-4 w-4" aria-hidden="true" />
+                <span>Upload ZIP / PDFs</span>
+              </button>
+            </div>
+
+            {activeTab === 'public' ? (
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#060E1D] p-6 space-y-5">
+                <div>
+                  <h3 className="font-display text-base font-bold text-[#0B172A] dark:text-white">
+                    Link a Public Google Drive Folder (One-Time Setup)
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    In Google Drive, open your gallery folder → click <strong>Share</strong> → set General access to{' '}
+                    <strong>Anyone with the link</strong> → <strong>Viewer</strong>. Paste the folder link below once.
+                    Images load directly from Google Drive on both this preview and Netlify—no Drive permissions or re-syncing needed.
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="public-drive-folder-url"
+                      className="block text-xs font-semibold text-[#0B172A] dark:text-slate-200"
+                    >
+                      Google Drive Folder Link or Folder ID
+                    </label>
+                    <input
+                      id="public-drive-folder-url"
+                      type="text"
+                      value={publicFolderUrl}
+                      onChange={(e) => setPublicFolderUrl(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !loadingPublic) {
+                          void handleLinkPublicDriveFolder();
+                        }
+                      }}
+                      placeholder="https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp..."
+                      className="mt-2 block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B172A] px-3.5 py-2.5 text-sm text-[#0B172A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-2">
+                      <label
+                        htmlFor="public-gallery-category"
+                        className="text-xs font-medium text-slate-600 dark:text-slate-400"
+                      >
+                        Default Category:
+                      </label>
+                      <select
+                        id="public-gallery-category"
+                        disabled={loadingPublic}
+                        value={defaultCategory}
+                        onChange={(e) =>
+                          setDefaultCategory(e.target.value as SavedGalleryCategory)
+                        }
+                        className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B172A] px-2.5 py-1.5 text-xs font-semibold text-[#0B172A] dark:text-white"
+                      >
+                        {CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={loadingPublic || !publicFolderUrl.trim()}
+                      onClick={() => void handleLinkPublicDriveFolder()}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-50 px-5 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer"
+                    >
+                      {loadingPublic ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Link2 className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      <span>
+                        {loadingPublic
+                          ? 'Loading from Google Drive...'
+                          : auth.currentUser
+                            ? 'Load & Save Permanently'
+                            : 'Preview from Google Drive'}
+                      </span>
+                    </button>
+                  </div>
+
+                  {!auth.currentUser && (
+                    <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                      Tip: You can preview right now without signing in. To save this folder permanently for all website visitors, click <strong>Admin Sign-In (No Drive Permission)</strong> above using <strong className="text-slate-700 dark:text-slate-200">sammohanty141@gmail.com</strong> before clicking Save.
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : activeTab === 'drive' ? (
                 !accessToken ? (
                   <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#060E1D] p-6 text-center">
                     <p className="text-sm text-slate-600 dark:text-slate-300">
-                      Grant read-only Google Drive access to browse your <strong>Gallery PDF Images</strong> folder.
+                      Use this option only if your folder is <strong>Private</strong>. Grant one-time read-only access to browse your Drive and save permanent links.
                     </p>
                     <button
                       type="button"
@@ -932,15 +1214,24 @@ export function DriveGalleryImportModal({
                           <button
                             type="button"
                             disabled={loadingFiles || files.length === 0 || importing}
-                            onClick={() => void handleImportAllFromDrive()}
+                            onClick={() => void handleSavePermanentDriveLinksFromOAuth()}
                             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-50 px-5 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer"
                           >
-                            <UploadCloud className="h-4 w-4" aria-hidden="true" />
+                            <Link2 className="h-4 w-4" aria-hidden="true" />
                             <span>
                               {importing
-                                ? 'Importing Images...'
-                                : `Import & Save All ${files.length} Image${files.length === 1 ? '' : 's'}`}
+                                ? 'Saving Links...'
+                                : `Save ${files.length} Permanent Drive Link${files.length === 1 ? '' : 's'} (No Re-Sync)`}
                             </span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={loadingFiles || files.length === 0 || importing}
+                            onClick={() => void handleImportAllFromDrive()}
+                            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B172A] hover:border-[#2563EB] disabled:opacity-50 px-4 py-2.5 text-sm font-semibold text-[#0B172A] dark:text-white transition-colors cursor-pointer"
+                          >
+                            <UploadCloud className="h-4 w-4" aria-hidden="true" />
+                            <span>Download Local Copies</span>
                           </button>
                         </div>
                       </div>
@@ -1074,7 +1365,6 @@ export function DriveGalleryImportModal({
                 </div>
               )}
             </div>
-          )}
         </div>
       </div>
     </div>

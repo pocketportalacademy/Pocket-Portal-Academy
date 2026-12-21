@@ -149,10 +149,10 @@ export function HeroSection({
               {/* Measured bottom caption scrim */}
               <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#060E1D]/90 via-[#060E1D]/45 to-transparent p-6">
                 <p className="text-xs font-medium text-slate-300">
-                  Applied Agentic Architecture
+                  Bhutan · Academic Leadership Program (Dec 2026)
                 </p>
                 <p className="mt-1 text-sm font-medium text-white">
-                  From business objectives to reliable, human-reviewed AI workflows.
+                  Practical AI &amp; Agentic AI education delivered across campuses and leadership cohorts.
                 </p>
               </div>
             </div>

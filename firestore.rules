@@ -126,7 +126,7 @@ service cloud.firestore {
         && data.imageUrl is string
         && data.imageUrl.size() >= 1
         && data.imageUrl.size() <= 500
-        && data.imageUrl.matches('^/assets/gallery/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$')
+        && data.imageUrl.matches('^(/assets/gallery/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)|https://drive\\.google\\.com/thumbnail\\?id=[a-zA-Z0-9_\\-]+(&sz=w[0-9]{2,4})?|https://lh3\\.googleusercontent\\.com/.*)$')
         && data.driveFileId is string
         && data.driveFileId.size() >= 5
         && data.driveFileId.size() <= 128
@@ -138,6 +138,21 @@ service cloud.firestore {
         && data.sortOrder >= 0
         && data.sortOrder <= 10000
         && data.createdAt is timestamp;
+    }
+
+    function isValidGalleryConfig(data) {
+      return data.keys().hasAll(['folderId', 'folderUrl', 'folderName', 'updatedAt'])
+        && data.keys().hasOnly(['folderId', 'folderUrl', 'folderName', 'updatedAt'])
+        && data.folderId is string
+        && data.folderId.size() >= 10
+        && data.folderId.size() <= 128
+        && data.folderId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.folderUrl is string
+        && data.folderUrl.size() <= 500
+        && (data.folderUrl == '' || data.folderUrl.matches('^https://drive\\.google\\.com/.*'))
+        && data.folderName is string
+        && data.folderName.size() <= 150
+        && data.updatedAt is timestamp;
     }
 
     // --- Collection: /inquiries/{inquiryId} ---
@@ -202,6 +217,29 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'category', 'imageUrl', 'webViewLink', 'sortOrder']);
 
       allow delete: if isVerifiedUser() && isValidId(itemId) && isAdmin();
+    }
+
+    // --- Collection: /galleryConfig/{configId} ---
+    // Publicly readable 'public' config storing the permanent Google Drive folder ID (no PII).
+    match /galleryConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'public';
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(configId)
+        && configId == 'public'
+        && isValidGalleryConfig(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(configId)
+        && configId == 'public'
+        && isValidGalleryConfig(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow delete: if isVerifiedUser() && isValidId(configId) && configId == 'public' && isAdmin();
     }
   }
 }
