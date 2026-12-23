@@ -1,9 +1,13 @@
 import { useState } from 'react';
-import { ArrowUpRight, Check, User } from 'lucide-react';
+import { ArrowUpRight, Check, FileText, User } from 'lucide-react';
 import { isPlaceholder, siteConfig } from '../config/siteConfig';
 import { Reveal } from './Reveal';
 
-export function FounderSection() {
+interface FounderSectionProps {
+  onOpenKeynotes: () => void;
+}
+
+export function FounderSection({ onOpenKeynotes }: FounderSectionProps) {
   const [imgError, setImgError] = useState(false);
   const { founder } = siteConfig;
   const hasPhoto = !isPlaceholder(founder.photoUrl) && !imgError;
@@ -129,6 +133,15 @@ export function FounderSection() {
                 <span>{founder.websiteLabel}</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </a>
+
+              <button
+                type="button"
+                onClick={onOpenKeynotes}
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-[#F8FAFC] dark:bg-[#0B172A] hover:border-[#2563EB] px-5 py-2.5 text-sm font-semibold text-[#0B172A] dark:text-white transition-colors duration-150 whitespace-nowrap cursor-pointer"
+              >
+                <FileText className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+                <span>FDP/MDP &amp; Keynote Sessions</span>
+              </button>
 
               <a
                 href={siteConfig.links.workshopRegistrationUrl}

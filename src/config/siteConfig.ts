@@ -170,7 +170,7 @@ export const siteConfig = {
     kicker: 'AI & Agentic AI Training Academy · India & Global',
     headline: 'Learn AI. Build Agents. Grow Business.',
     subheading:
-      'Hands-on training that helps students and working professionals turn Generative AI and Agentic AI into practical workflows across sales, marketing, analytics, CRM, and operations.',
+      'Hands-on training that helps students and working professionals turn Generative AI and Agentic AI into practical workflows across sales, marketing, analytics, CRM, ERP, and operations.',
     primaryCta: 'Register for Workshop',
     secondaryCta: 'Explore Programs',
     highlights: [

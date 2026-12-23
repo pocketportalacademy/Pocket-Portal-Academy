@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Images, Menu, Moon, Sun, X, ArrowUpRight, Youtube } from 'lucide-react';
+import { FileText, Images, Menu, Moon, Sun, X, ArrowUpRight, Youtube } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 
 interface HeaderProps {
@@ -7,9 +7,16 @@ interface HeaderProps {
   isDark: boolean;
   onToggleTheme: () => void;
   onEnrollClick: (programTitle?: string) => void;
+  onOpenKeynotes: () => void;
 }
 
-export function Header({ activeSection, isDark, onToggleTheme, onEnrollClick }: HeaderProps) {
+export function Header({
+  activeSection,
+  isDark,
+  onToggleTheme,
+  onEnrollClick,
+  onOpenKeynotes,
+}: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -91,6 +98,17 @@ export function Header({ activeSection, isDark, onToggleTheme, onEnrollClick }: 
             {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
           </button>
 
+          <button
+            type="button"
+            onClick={onOpenKeynotes}
+            aria-label="FDP/MDP & Keynote Sessions"
+            title="FDP/MDP & Keynote Sessions"
+            className="hidden sm:inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B172A] hover:border-[#2563EB] dark:hover:border-[#60A5FA] hover:text-[#1D4ED8] dark:hover:text-[#93C5FD] px-3 text-xs sm:text-sm font-semibold text-[#0B172A] dark:text-white transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] cursor-pointer"
+          >
+            <FileText className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+            <span className="hidden md:inline">FDP/MDP</span>
+          </button>
+
           <a
             href={siteConfig.links.youtubeChannelUrl}
             target="_blank"
@@ -164,7 +182,18 @@ export function Header({ activeSection, isDark, onToggleTheme, onEnrollClick }: 
               })}
             </nav>
 
-            <div className="mt-4 flex flex-col sm:flex-row gap-2.5 border-t border-slate-200 dark:border-slate-800 pt-4">
+            <div className="mt-4 flex flex-col sm:flex-row sm:flex-wrap gap-2.5 border-t border-slate-200 dark:border-slate-800 pt-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenKeynotes();
+                }}
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#060E1D] px-4 py-2.5 text-sm font-semibold text-[#0B172A] dark:text-white hover:border-[#2563EB] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <FileText className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+                <span>FDP/MDP &amp; Keynote Sessions</span>
+              </button>
               <a
                 href={siteConfig.links.youtubeChannelUrl}
                 target="_blank"

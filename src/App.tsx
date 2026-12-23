@@ -37,6 +37,9 @@ const LegalModal = lazy(() =>
 const AdminInquiriesModal = lazy(() =>
   import('./components/AdminInquiriesModal').then((m) => ({ default: m.AdminInquiriesModal }))
 );
+const KeynotesModal = lazy(() =>
+  import('./components/KeynotesModal').then((m) => ({ default: m.KeynotesModal }))
+);
 
 function SectionPlaceholder({ id }: { id: string }) {
   return <section id={id} className="min-h-[240px]" aria-hidden="true" />;
@@ -56,6 +59,7 @@ export default function App() {
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
   const [brochureModalOpen, setBrochureModalOpen] = useState(false);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [keynotesModalOpen, setKeynotesModalOpen] = useState(false);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
 
   // Sync theme toggle to <html> class and localStorage
@@ -157,6 +161,7 @@ export default function App() {
         isDark={isDark}
         onToggleTheme={() => setIsDark((prev) => !prev)}
         onEnrollClick={handleEnrollClick}
+        onOpenKeynotes={() => setKeynotesModalOpen(true)}
       />
 
       <main id="main-content">
@@ -164,6 +169,7 @@ export default function App() {
           onExplorePrograms={() => scrollToElement('programs')}
           onDownloadBrochure={handleDownloadBrochure}
           onOpenGallery={() => scrollToElement('gallery')}
+          onOpenKeynotes={() => setKeynotesModalOpen(true)}
         />
 
         <AboutAndAudienceSection
@@ -179,7 +185,7 @@ export default function App() {
 
         <AgenticAndPathSection />
 
-        <FounderSection />
+        <FounderSection onOpenKeynotes={() => setKeynotesModalOpen(true)} />
 
         <Suspense fallback={<SectionPlaceholder id="youtube" />}>
           <YouTubeSection />
@@ -234,6 +240,15 @@ export default function App() {
           <AdminInquiriesModal
             open={adminModalOpen}
             onClose={() => setAdminModalOpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {keynotesModalOpen && (
+        <Suspense fallback={null}>
+          <KeynotesModal
+            open={keynotesModalOpen}
+            onClose={() => setKeynotesModalOpen(false)}
           />
         </Suspense>
       )}

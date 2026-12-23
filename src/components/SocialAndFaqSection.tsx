@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   ChevronDown,
   Facebook,
-  Image as ImageIcon,
   Instagram,
   Linkedin,
   Youtube,
@@ -17,7 +16,6 @@ interface SocialAndFaqSectionProps {
 
 export function SocialAndFaqSection({ onPlaceholderNotice }: SocialAndFaqSectionProps) {
   const [openFaqId, setOpenFaqId] = useState<string | null>(siteConfig.faq.items[0]?.id ?? null);
-  const [brokenIgImages, setBrokenIgImages] = useState<Record<string, boolean>>({});
 
   const socialCards = [
     {
@@ -59,7 +57,6 @@ export function SocialAndFaqSection({ onPlaceholderNotice }: SocialAndFaqSection
   ];
 
   const hasFacebookPlugin = !isPlaceholder(siteConfig.links.facebookPagePluginUrl);
-  const hasInstagramProfile = !isPlaceholder(siteConfig.links.instagramUrl);
 
   const visibleTestimonials = siteConfig.testimonials.showSection
     ? siteConfig.testimonials.items.filter(
@@ -154,10 +151,9 @@ export function SocialAndFaqSection({ onPlaceholderNotice }: SocialAndFaqSection
             })}
           </div>
 
-          {/* Facebook Page Plugin + Instagram Post Grid */}
-          <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Facebook Page Plugin */}
-            <div className="lg:col-span-5 flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B172A] p-6">
+          {/* Facebook Page Plugin */}
+          <div className="mt-8">
+            <div className="flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B172A] p-6">
               <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
                 <div>
                   <p className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
@@ -201,109 +197,6 @@ export function SocialAndFaqSection({ onPlaceholderNotice }: SocialAndFaqSection
                     </p>
                   </div>
                 )}
-              </div>
-            </div>
-
-            {/* Instagram Post Grid */}
-            <div className="lg:col-span-7 flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B172A] p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
-                <div>
-                  <p className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
-                    Instagram Grid · {siteConfig.links.instagramHandle}
-                  </p>
-                  <h3 className="mt-1 font-display text-lg font-bold text-[#0B172A] dark:text-white">
-                    Latest Highlights on Instagram
-                  </h3>
-                </div>
-
-                {hasInstagramProfile ? (
-                  <a
-                    href={siteConfig.links.instagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline whitespace-nowrap"
-                  >
-                    <span>Open Instagram Profile</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onPlaceholderNotice(
-                        'Instagram profile URL is not configured yet. Add your Instagram link in src/config/siteConfig.ts under siteConfig.links.instagramUrl.'
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline whitespace-nowrap cursor-pointer"
-                  >
-                    <span>Configure Profile Link</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-
-              <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {siteConfig.social.instagramPosts.map((post) => {
-                  const hasPostImg = !isPlaceholder(post.imageUrl) && !brokenIgImages[post.id];
-                  const targetHref = !isPlaceholder(post.postUrl)
-                    ? post.postUrl
-                    : hasInstagramProfile
-                      ? siteConfig.links.instagramUrl
-                      : null;
-
-                  const tileContent = (
-                    <div className="group relative aspect-square w-full overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-[#0B172A]">
-                      {hasPostImg ? (
-                        <img
-                          src={post.imageUrl}
-                          alt={post.caption}
-                          referrerPolicy="no-referrer"
-                          onError={() =>
-                            setBrokenIgImages((prev) => ({ ...prev, [post.id]: true }))
-                          }
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#0B172A] to-[#122340] p-3 text-center">
-                          <ImageIcon className="h-6 w-6 text-[#60A5FA]" aria-hidden="true" />
-                          <p className="mt-2 font-mono text-[11px] text-slate-200">
-                            {post.placeholderLabel}
-                          </p>
-                        </div>
-                      )}
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#060E1D]/90 via-[#060E1D]/45 to-transparent p-2.5">
-                        <p className="line-clamp-2 text-[11px] leading-snug text-slate-100">
-                          {post.caption}
-                        </p>
-                      </div>
-                    </div>
-                  );
-
-                  return targetHref ? (
-                    <a
-                      key={post.id}
-                      href={targetHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={post.caption}
-                    >
-                      {tileContent}
-                    </a>
-                  ) : (
-                    <button
-                      key={post.id}
-                      type="button"
-                      onClick={() =>
-                        onPlaceholderNotice(
-                          'Add your Instagram profile URL and post images in src/config/siteConfig.ts to link these tiles directly to Instagram.'
-                        )
-                      }
-                      className="text-left cursor-pointer"
-                    >
-                      {tileContent}
-                    </button>
-                  );
-                })}
               </div>
             </div>
           </div>

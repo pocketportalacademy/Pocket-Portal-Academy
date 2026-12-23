@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, Download, Images, Play } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Download, FileText, Images, Play } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 
 interface HeroSectionProps {
   onExplorePrograms: () => void;
   onDownloadBrochure: () => void;
   onOpenGallery: () => void;
+  onOpenKeynotes: () => void;
 }
 
 export function HeroSection({
   onExplorePrograms,
   onDownloadBrochure,
   onOpenGallery,
+  onOpenKeynotes,
 }: HeroSectionProps) {
   const [imgSrc, setImgSrc] = useState(siteConfig.images.heroVisual);
   const [imgError, setImgError] = useState(false);
@@ -76,6 +78,19 @@ export function HeroSection({
 
             {/* Quiet Secondary Utility Actions */}
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-slate-200 dark:border-slate-800 pt-6 text-sm">
+              <button
+                type="button"
+                onClick={onOpenKeynotes}
+                className="inline-flex items-center gap-2 font-medium text-slate-700 dark:text-slate-200 hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <FileText className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+                <span>FDP/MDP &amp; Keynote Sessions</span>
+              </button>
+
+              <span aria-hidden="true" className="hidden sm:inline text-slate-300 dark:text-slate-700">
+                ·
+              </span>
+
               <a
                 href={siteConfig.links.youtubeChannelUrl}
                 target="_blank"
