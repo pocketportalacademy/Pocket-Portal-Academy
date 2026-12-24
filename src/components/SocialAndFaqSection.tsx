@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   ArrowUpRight,
   ChevronDown,
-  Facebook,
   Instagram,
   Linkedin,
   Youtube,
@@ -19,16 +18,6 @@ export function SocialAndFaqSection({ onPlaceholderNotice }: SocialAndFaqSection
 
   const socialCards = [
     {
-      id: 'facebook',
-      name: 'Facebook',
-      handle: isPlaceholder(siteConfig.links.facebookUrl)
-        ? '[ADD HERE: Facebook Page URL]'
-        : 'Pocket Portal Academy',
-      url: siteConfig.links.facebookUrl,
-      description: 'Workshop announcements, live session recaps, and community posts.',
-      icon: Facebook,
-    },
-    {
       id: 'instagram',
       name: 'Instagram',
       handle: siteConfig.links.instagramHandle,
@@ -39,9 +28,7 @@ export function SocialAndFaqSection({ onPlaceholderNotice }: SocialAndFaqSection
     {
       id: 'linkedin',
       name: 'LinkedIn',
-      handle: isPlaceholder(siteConfig.links.linkedinUrl)
-        ? '[ADD HERE: LinkedIn Page URL]'
-        : 'Pocket Portal Academy',
+      handle: 'dr-saumendra-mohanty-84933a18',
       url: siteConfig.links.linkedinUrl,
       description: 'Enterprise AI perspectives, FDP/MDP updates, and leadership briefs.',
       icon: Linkedin,
@@ -55,8 +42,6 @@ export function SocialAndFaqSection({ onPlaceholderNotice }: SocialAndFaqSection
       icon: Youtube,
     },
   ];
-
-  const hasFacebookPlugin = !isPlaceholder(siteConfig.links.facebookPagePluginUrl);
 
   const visibleTestimonials = siteConfig.testimonials.showSection
     ? siteConfig.testimonials.items.filter(
@@ -89,8 +74,8 @@ export function SocialAndFaqSection({ onPlaceholderNotice }: SocialAndFaqSection
             </div>
           </Reveal>
 
-          {/* 4 Social Platform Cards */}
-          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {/* 3 Social Platform Links: Instagram, LinkedIn, YouTube */}
+          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
             {socialCards.map((platform) => {
               const Icon = platform.icon;
               const configured = !isPlaceholder(platform.url);
@@ -149,56 +134,6 @@ export function SocialAndFaqSection({ onPlaceholderNotice }: SocialAndFaqSection
                 </div>
               );
             })}
-          </div>
-
-          {/* Facebook Page Plugin */}
-          <div className="mt-8">
-            <div className="flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B172A] p-6">
-              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
-                <div>
-                  <p className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
-                    Facebook Page Embed
-                  </p>
-                  <h3 className="mt-1 font-display text-lg font-bold text-[#0B172A] dark:text-white">
-                    Pocket Portal Academy on Facebook
-                  </h3>
-                </div>
-                <Facebook className="h-5 w-5 text-[#1D4ED8] dark:text-[#60A5FA]" aria-hidden="true" />
-              </div>
-
-              <div className="mt-5 flex-1">
-                {hasFacebookPlugin ? (
-                  <div className="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-white">
-                    <iframe
-                      title="Pocket Portal Academy Facebook Page Plugin"
-                      src={`https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(
-                        siteConfig.links.facebookPagePluginUrl.trim()
-                      )}&tabs=timeline&width=500&height=380&small_header=false&adapt_container_width=true&hide_cover=false&show_facepile=true`}
-                      width="100%"
-                      height="380"
-                      style={{ border: 'none', overflow: 'hidden' }}
-                      scrolling="no"
-                      frameBorder="0"
-                      allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                      loading="lazy"
-                    />
-                  </div>
-                ) : (
-                  <div className="flex h-full min-h-[300px] flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-[#F8FAFC] dark:bg-[#060E1D] p-6 text-center">
-                    <Facebook className="h-9 w-9 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
-                    <p className="mt-4 font-display text-base font-semibold text-[#0B172A] dark:text-white">
-                      Facebook Page Plugin Ready
-                    </p>
-                    <p className="mt-2 max-w-sm font-mono text-xs text-slate-600 dark:text-slate-400">
-                      [ADD HERE: facebookPagePluginUrl in siteConfig.ts]
-                    </p>
-                    <p className="mt-2 max-w-sm text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                      Once your public Facebook Page URL is added to <code className="text-slate-700 dark:text-slate-200">siteConfig.ts</code>, the official Facebook Page timeline embed loads automatically here.
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
           </div>
         </div>
       </section>

@@ -25,6 +25,11 @@ const GallerySection = lazy(() =>
 const SocialAndFaqSection = lazy(() =>
   import('./components/SocialAndFaqSection').then((m) => ({ default: m.SocialAndFaqSection }))
 );
+const CorporateClientsSection = lazy(() =>
+  import('./components/CorporateClientsSection').then((m) => ({
+    default: m.CorporateClientsSection,
+  }))
+);
 const ContactSection = lazy(() =>
   import('./components/ContactSection').then((m) => ({ default: m.ContactSection }))
 );
@@ -197,6 +202,10 @@ export default function App() {
 
         <Suspense fallback={<SectionPlaceholder id="social" />}>
           <SocialAndFaqSection onPlaceholderNotice={setNoticeMessage} />
+        </Suspense>
+
+        <Suspense fallback={<SectionPlaceholder id="clients" />}>
+          <CorporateClientsSection />
         </Suspense>
 
         <Suspense fallback={<SectionPlaceholder id="contact" />}>

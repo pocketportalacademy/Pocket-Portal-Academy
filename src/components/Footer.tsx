@@ -1,4 +1,4 @@
-import { ArrowUp, Facebook, Instagram, Linkedin, Youtube } from 'lucide-react';
+import { ArrowUp, Database, Facebook, Instagram, Linkedin, Youtube } from 'lucide-react';
 import { isPlaceholder, siteConfig } from '../config/siteConfig';
 
 interface FooterProps {
@@ -55,10 +55,6 @@ export function Footer({
               {siteConfig.brand.tagline}
             </p>
             <p className="mt-4 text-xs text-slate-400">
-              Domain:{' '}
-              <span className="font-medium text-slate-200">{siteConfig.brand.domain}</span>
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
               Email:{' '}
               <a
                 href={`mailto:${siteConfig.contact.email}`}
@@ -68,7 +64,7 @@ export function Footer({
               </a>
             </p>
             <p className="mt-1 text-xs text-slate-400">
-              Phone / WhatsApp:{' '}
+              Phone:{' '}
               <a
                 href={`tel:+${siteConfig.contact.whatsappNumber.replace(/[^\d]/g, '')}`}
                 className="font-medium text-slate-200 hover:text-[#60A5FA]"
@@ -177,23 +173,27 @@ export function Footer({
             >
               Terms
             </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
             <button
               type="button"
               onClick={onOpenAdmin}
-              className="hover:text-white transition-colors cursor-pointer"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#2563EB]/50 bg-[#2563EB]/15 hover:bg-[#2563EB]/25 px-4 py-2 text-xs font-semibold text-white transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#60A5FA]"
             >
-              Admin
+              <Database className="h-3.5 w-3.5 text-[#93C5FD]" aria-hidden="true" />
+              <span>Admin Database</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={scrollToTop}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Back to Top</span>
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={scrollToTop}
-            className="inline-flex min-h-[40px] self-start sm:self-auto items-center gap-2 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors whitespace-nowrap cursor-pointer"
-          >
-            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back to Top</span>
-          </button>
         </div>
       </div>
     </footer>

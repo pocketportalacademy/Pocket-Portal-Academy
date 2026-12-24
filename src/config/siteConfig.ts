@@ -132,7 +132,7 @@ export const siteConfig = {
     facebookPagePluginUrl: '[ADD HERE: https://www.facebook.com/your-page]',
     instagramUrl: 'https://www.instagram.com/saumendra.mohanty.9/',
     instagramHandle: '@saumendra.mohanty.9',
-    linkedinUrl: '[ADD HERE: https://www.linkedin.com/company/your-page]',
+    linkedinUrl: 'https://www.linkedin.com/in/dr-saumendra-mohanty-84933a18/',
   },
 
   contact: {
@@ -517,11 +517,13 @@ export const siteConfig = {
       'Professor of Practice (Business Analytics & AI), Bennett University',
       'Professor & Advisor, Executive Education, Lloyd Business School',
       'Visiting Professor of AI & Advisor, Centre of Excellence in AI, BIMTECH',
+      'Hon Professor of Practice, Chandigarh University',
     ],
     industryHighlights: [
       '35+ years of industry experience, including Wipro, Hughes Network Systems, Twilio, and ValueFirst (Tanla Platforms)',
       '100+ programs delivered on AI, ERP/CRM, and automation in the last 2 years',
       'FDPs, MDPs, and corporate workshops conducted across India, Nepal, and Malaysia',
+      'Larsen & Toubro Edu Tech — Empanelled AI Freelance Corporate Trainer',
     ],
   },
 
@@ -667,6 +669,48 @@ export const siteConfig = {
         placeholderLabel: '[ADD HERE: Events Photo 2]',
       },
     ] as GalleryItem[],
+  },
+
+  corporateClients: {
+    title: 'Partial list of AI Training Program Corporate Clients',
+    items: [
+      { id: 'lt-edutech', name: 'L&T EduTech', logoUrl: '/assets/clients/lt-edutech.png' },
+      { id: 'claas', name: 'CLAAS', logoUrl: '/assets/clients/claas.png' },
+      { id: 'smartbridge', name: 'SMARTBRIDGE', logoUrl: '/assets/clients/smartbridge.png' },
+      { id: 'tspl', name: 'TSPL', logoUrl: '/assets/clients/tspl.png' },
+      { id: 'reality-tree', name: 'Reality Tree', logoUrl: '/assets/clients/reality-tree.png' },
+      {
+        id: 'nepal-clearing-house',
+        name: 'Nepal Clearing House',
+        logoUrl: '/assets/clients/nepal-clearing-house.png',
+      },
+      {
+        id: 'sanima-gic-insurance',
+        name: 'Sanima GIC Insurance',
+        logoUrl: '/assets/clients/sanima-gic-insurance.png',
+      },
+      {
+        id: 'shikhar-insurance',
+        name: 'Shikhar Insurance',
+        logoUrl: '/assets/clients/shikhar-insurance.png',
+      },
+      { id: 'nlg-insurance', name: 'NLG Insurance', logoUrl: '/assets/clients/nlg-insurance.png' },
+      {
+        id: 'tribhuvan-university',
+        name: 'Tribhuvan University',
+        logoUrl: '/assets/clients/tribhuvan-university.png',
+      },
+      {
+        id: 'kathmandu-university',
+        name: 'Kathmandu University',
+        logoUrl: '/assets/clients/kathmandu-university.png',
+      },
+      {
+        id: 'infocom-solutions',
+        name: 'Infocom Solutions (ISPL)',
+        logoUrl: '/assets/clients/infocom-solutions.png',
+      },
+    ],
   },
 
   social: {

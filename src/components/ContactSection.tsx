@@ -7,11 +7,10 @@ import {
   Download,
   Mail,
   MapPin,
-  MessageCircle,
   Phone,
   Send,
 } from 'lucide-react';
-import { getWhatsAppUrl, siteConfig } from '../config/siteConfig';
+import { siteConfig } from '../config/siteConfig';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { Reveal } from './Reveal';
@@ -403,8 +402,6 @@ export function ContactSection({
     }
   };
 
-  const whatsappUrl = getWhatsAppUrl();
-
   return (
     <section
       id="contact"
@@ -446,7 +443,7 @@ export function ContactSection({
                 <div className="flex items-start gap-3.5">
                   <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
                   <div>
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Phone / WhatsApp</p>
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Phone</p>
                     <a
                       href={`tel:+${siteConfig.contact.whatsappNumber.replace(/[^\d]/g, '')}`}
                       className="mt-0.5 block text-sm sm:text-[15px] font-semibold text-[#0B172A] dark:text-white hover:text-[#1D4ED8] dark:hover:text-[#60A5FA]"
@@ -467,33 +464,8 @@ export function ContactSection({
                 </div>
               </div>
 
-              {/* Action Buttons: WhatsApp, Workshop, Brochure */}
+              {/* Action Buttons: Workshop, Brochure */}
               <div className="mt-8 flex flex-col gap-3">
-                {whatsappUrl ? (
-                  <a
-                    href={whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#0F766E] hover:bg-[#115E59] px-5 py-2.5 text-sm font-semibold text-white transition-colors"
-                  >
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                    <span>Talk to Us on WhatsApp</span>
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onPlaceholderNotice(
-                        'WhatsApp number is not configured yet. Add your WhatsApp number (with country code) in src/config/siteConfig.ts under siteConfig.contact.whatsappNumber.'
-                      )
-                    }
-                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#0F766E] hover:bg-[#115E59] px-5 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer"
-                  >
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                    <span>Talk to Us on WhatsApp</span>
-                  </button>
-                )}
-
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <a
                     href={siteConfig.links.workshopRegistrationUrl}

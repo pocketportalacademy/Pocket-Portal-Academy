@@ -49,6 +49,27 @@
   transform: translateY(0);
 }
 
+/* Subtle horizontal rotating logo marquee */
+@keyframes client-marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.client-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: client-marquee-scroll 34s linear infinite;
+}
+
+.client-marquee-container:hover .client-marquee-track,
+.client-marquee-container:focus-within .client-marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;
@@ -57,5 +78,8 @@
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
+  }
+  .client-marquee-track {
+    animation: none !important;
   }
 }
